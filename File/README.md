@@ -1,16 +1,15 @@
-DECLARE @t1 datetime = '2026-12-02 08:26:00', @t2 datetime = '2026-12-02 08:29:00';
+-- 1. SP / trigger / view nào ghi '9999999' vào tblReceivingCard
+SELECT OBJECT_SCHEMA_NAME(object_id) AS SchemaName, OBJECT_NAME(object_id) AS ObjName
+FROM sys.sql_modules
+WHERE definition LIKE '%9999999%'
+  AND definition LIKE '%tblReceivingCard%';
 
--- Các bảng có cột UpdatedDate/CreatedDate được ghi đúng khoảng giờ đó
-SELECT 'tblStorageTicketDetail' AS Bang, Material, Sloc, StoreQuantity, ReasonOutStorage, CreatedBy, CreatedDate
-FROM tblStorageTicketDetail
-WHERE Material = 'PNPK3785001ZA/V1' AND CreatedDate BETWEEN @t1 AND @t2;
-
-SELECT 'tblBlockReceivingCard' AS Bang, *
-FROM tblBlockReceivingCard
-WHERE ReceivingCardID = 99802 AND (CreatedDate BETWEEN @t1 AND @t2 OR UpdatedDate BETWEEN @t1 AND @t2);
-
--- Các RC khác cũng bị 9999999 cập nhật sáng nay: cùng một đợt hay chỉ một RC
-SELECT ReceivingCardID, Material, Status, TemporaryAreaCode, CurrentQuantity, UpdatedDate
-FROM tblReceivingCard
-WHERE UpdatedBy = '9999999' AND UpdatedDate >= '2026-12-02'
-ORDER BY UpdatedDate;
+-- 2. SQL Agent job chạy lúc ~04:12 và mỗi giờ khoảng phút 27
+SELECT j.name AS JobName, s.step_id, s.step_name, s.command,
+       sch.freq_subday_interval, sch.active_start_time
+FROM msdb.dbo.sysjobs j
+JOIN msdb.dbo.sysjobsteps s ON s.job_id = j.job_id
+LEFT JOIN msdb.dbo.sysjobschedules js ON js.job_id = j.job_id
+LEFT JOIN msdb.dbo.sysschedules sch ON sch.schedule_id = js.schedule_id
+WHERE j.enabled = 1
+ORDER BY j.name, s.step_id;

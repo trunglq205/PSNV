@@ -1,35 +1,76 @@
-last_execution_time     execution_count      last_rows            ObjName                                                                                                                          Statement
------------------------ -------------------- -------------------- -------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-2026-12-02 08:27:20.150 250                  22489                QM_Update_Auto                                                                                                                   UPDATE q
-SET 
-   -- q.SamplingCheck = j.SamplingCheck,
-   -- q.RohsCheck = j.RohsCheck,
-    q.PL = j.IQCPL,
-    --q.Rohs = j.Rohs,
-    q.UpdatedDate = GETDATE(),
-    q.UpdatedBy = @UserId
-FROM dbo.tblReceivingCard q
-INNER JOIN OPENJSON(@JsonUpdate
-2026-12-02 08:27:20.070 25424                1643                 QM_Update_Auto                                                                                                                   INSERT INTO @Data (VendorCode,Plant , Material,SamplingCheck,RohsCheck,IQCPL,Rohs)
-        SELECT
-        jsonValues.VendorCode,
-        jsonValues.Plant,
-        jsonValues.Material,
-        jsonValues.SamplingCheck,
-        jsonValues.RohsCheck,
-	
-2026-12-02 08:27:20.080 18120                1643                 QM_Update_Auto                                                                                                                   UPDATE m
-		 SET
-           m.SamplingCheck= d.SamplingCheck,
-           m.RohsCheck= d.RohsCheck,
-		   m.IQCPL= d.IQCPL,
-		   m.Rohs = d.Rohs,
-           m.UpdatedDate = GETDATE(),
-           m.UpdatedBy = @UserId
-         FROM [dbo].[tblQM] m
-   
-
-(3 rows affected)
+public static async Task CreateQM(List<QMImport> qms)
+{
+    try
+    {
+        LogWriter.LogWrite("Import starting.");
+        string uris = Properties.Settings.Default.BaseURL;
+        List<string> listURI = new List<string>();
+        listURI = uris.Split(';').ToList();
 
 
-Completion time: 2026-12-02T09:01:36.9176457+07:00
+        foreach (string uri in listURI)
+        {
+            using (HttpClient client = new HttpClient())
+            {
+                LogWriter.LogWrite("Import started.");
+                client.BaseAddress = new Uri(uri);
+                client.DefaultRequestHeaders.Accept.Clear();
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AutoUpdateQM.Properties.Settings.Default.Token);
+                HttpContent httpContent = new StringContent(JsonConvert.SerializeObject(qms), Encoding.UTF8, "application/json");
+                HttpResponseMessage response = await client.PostAsync("qm/create", httpContent);
+                LogWriter.LogWrite("Import to: " + uri);
+                if (response.IsSuccessStatusCode)
+                {
+                    LogWriter.LogWrite("Import OK");
+                }
+                else
+                {
+                    var data = await response.Content.ReadAsStringAsync();
+                    ApiResponseDetail detail = JsonConvert.DeserializeObject<ApiResponseDetail>(data);
+                    if (detail != null && !string.IsNullOrEmpty(detail.detail))
+                    {
+                        LogWriter.LogWrite(detail.detail);
+                    }
+                    else
+                    {
+                        LogWriter.LogWrite("An error occurred!");
+                    }
+                }                                                                           
+                LogWriter.LogWrite("Import ended.");
+            }
+        }
+        /*using (HttpClient client = new HttpClient())
+        {
+            client.BaseAddress = new Uri(AutoUpdateQM.Properties.Settings.Default.BaseURL);
+            client.DefaultRequestHeaders.Accept.Clear();
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AutoUpdateQM.Properties.Settings.Default.Token);
+            HttpContent httpContent = new StringContent(JsonConvert.SerializeObject(qms), Encoding.UTF8, "application/json");
+            HttpResponseMessage response = await client.PostAsync("qm/create", httpContent);
+
+            if (response.IsSuccessStatusCode)
+            {
+                LogWriter.LogWrite("Import OK");
+            }
+            else
+            {
+                var data = await response.Content.ReadAsStringAsync();
+                ApiResponseDetail detail = JsonConvert.DeserializeObject<ApiResponseDetail>(data);
+                if (detail != null && !string.IsNullOrEmpty(detail.detail))
+                {
+                    LogWriter.LogWrite(detail.detail);
+                }
+                else
+                {
+                    LogWriter.LogWrite("An error occurred!");
+                }
+            }
+
+        }*/
+    }
+    catch (Exception ex)
+    {
+        LogWriter.LogWrite(ex.Message);
+    }
+}

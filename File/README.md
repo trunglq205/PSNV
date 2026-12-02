@@ -1,76 +1,22 @@
-public static async Task CreateQM(List<QMImport> qms)
-{
-    try
-    {
-        LogWriter.LogWrite("Import starting.");
-        string uris = Properties.Settings.Default.BaseURL;
-        List<string> listURI = new List<string>();
-        listURI = uris.Split(';').ToList();
+DECLARE @rc bigint = 99802, @from datetime = '2026-11-29';
 
+-- 1. Lịch sử vị trí kho của RC (cất / lấy ra)
+SELECT bl.*, b.Name AS Location
+FROM tblBlockReceivingCard bl
+LEFT JOIN tblBlock b ON b.BlockID = bl.BlockID
+WHERE bl.ReceivingCardID = @rc
+ORDER BY bl.ID;
 
-        foreach (string uri in listURI)
-        {
-            using (HttpClient client = new HttpClient())
-            {
-                LogWriter.LogWrite("Import started.");
-                client.BaseAddress = new Uri(uri);
-                client.DefaultRequestHeaders.Accept.Clear();
-                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AutoUpdateQM.Properties.Settings.Default.Token);
-                HttpContent httpContent = new StringContent(JsonConvert.SerializeObject(qms), Encoding.UTF8, "application/json");
-                HttpResponseMessage response = await client.PostAsync("qm/create", httpContent);
-                LogWriter.LogWrite("Import to: " + uri);
-                if (response.IsSuccessStatusCode)
-                {
-                    LogWriter.LogWrite("Import OK");
-                }
-                else
-                {
-                    var data = await response.Content.ReadAsStringAsync();
-                    ApiResponseDetail detail = JsonConvert.DeserializeObject<ApiResponseDetail>(data);
-                    if (detail != null && !string.IsNullOrEmpty(detail.detail))
-                    {
-                        LogWriter.LogWrite(detail.detail);
-                    }
-                    else
-                    {
-                        LogWriter.LogWrite("An error occurred!");
-                    }
-                }                                                                           
-                LogWriter.LogWrite("Import ended.");
-            }
-        }
-        /*using (HttpClient client = new HttpClient())
-        {
-            client.BaseAddress = new Uri(AutoUpdateQM.Properties.Settings.Default.BaseURL);
-            client.DefaultRequestHeaders.Accept.Clear();
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AutoUpdateQM.Properties.Settings.Default.Token);
-            HttpContent httpContent = new StringContent(JsonConvert.SerializeObject(qms), Encoding.UTF8, "application/json");
-            HttpResponseMessage response = await client.PostAsync("qm/create", httpContent);
+-- 2. Lịch sử nhập/xuất của mã hàng (có người thao tác)
+SELECT Material, Plant, Sloc, StoreQuantity, Stock, ReasonOutStorage, ActionStatus, CreatedBy, CreatedDate
+FROM tblStorageTicketDetail
+WHERE Material = 'PNPK3785001ZA/V1' AND CreatedDate >= @from
+ORDER BY CreatedDate;
 
-            if (response.IsSuccessStatusCode)
-            {
-                LogWriter.LogWrite("Import OK");
-            }
-            else
-            {
-                var data = await response.Content.ReadAsStringAsync();
-                ApiResponseDetail detail = JsonConvert.DeserializeObject<ApiResponseDetail>(data);
-                if (detail != null && !string.IsNullOrEmpty(detail.detail))
-                {
-                    LogWriter.LogWrite(detail.detail);
-                }
-                else
-                {
-                    LogWriter.LogWrite("An error occurred!");
-                }
-            }
+-- 3. Chi tiết box của RC
+SELECT * FROM tblReceivingCardDetail WHERE ReceivingCardID = @rc;
 
-        }*/
-    }
-    catch (Exception ex)
-    {
-        LogWriter.LogWrite(ex.Message);
-    }
-}
+-- 4. Lịch sử khu tạm / IQC theo barcode
+SELECT ID, vitri, TTcheck2, Userid, Dateinsert, QCendtime, QCendtime2
+FROM DM_FreeLocation
+WHERE Barcode = '99802;PNPK3785001ZA/V1;3;1140;VR01;VE041;DECT';

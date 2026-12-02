@@ -1,22 +1,31 @@
-DECLARE @rc bigint = 99802, @from datetime = '2026-11-29';
+ID                   BlockID              ReceivingCardID      GoodsName                                                                                                                                                                                                Remark                                                                                                                                                                                                                                                           ReasonOutStorage                                                                                                                                                                                                                                                 Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  Location
+-------------------- -------------------- -------------------- -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ------ ----------------------- ---------- ----------------------- ---------- --------------------------------------------------
 
--- 1. Lịch sử vị trí kho của RC (cất / lấy ra)
-SELECT bl.*, b.Name AS Location
-FROM tblBlockReceivingCard bl
-LEFT JOIN tblBlock b ON b.BlockID = bl.BlockID
-WHERE bl.ReceivingCardID = @rc
-ORDER BY bl.ID;
+(0 rows affected)
 
--- 2. Lịch sử nhập/xuất của mã hàng (có người thao tác)
-SELECT Material, Plant, Sloc, StoreQuantity, Stock, ReasonOutStorage, ActionStatus, CreatedBy, CreatedDate
-FROM tblStorageTicketDetail
-WHERE Material = 'PNPK3785001ZA/V1' AND CreatedDate >= @from
-ORDER BY CreatedDate;
+Material                                           Plant      Sloc       StoreQuantity Stock       ReasonOutStorage                                                                                                                                                                                                                                                 ActionStatus CreatedBy  CreatedDate
+-------------------------------------------------- ---------- ---------- ------------- ----------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ------------ ---------- -----------------------
+PNPK3785001ZA/V1                                   VR01       1140       NULL          49          kitting                                                                                                                                                                                                                                                          2            2009521    2026-11-30 09:10:11.367
+PNPK3785001ZA/V1                                   VR01       1140       NULL          48          kitting                                                                                                                                                                                                                                                          2            2009521    2026-11-30 09:10:31.270
+PNPK3785001ZA/V1                                   VR01       1140       NULL          47          kitting                                                                                                                                                                                                                                                          2            2009521    2026-11-30 09:10:47.783
+PNPK3785001ZA/V1                                   VG01       6140       NULL          17          kitting                                                                                                                                                                                                                                                          2            2006166    2026-11-30 09:42:53.943
+PNPK3785001ZA/V1                                   VG01       6140       NULL          16          kitting                                                                                                                                                                                                                                                          2            2006166    2026-11-30 09:43:40.390
+PNPK3785001ZA/V1                                   VG01       6140       NULL          15          kitting                                                                                                                                                                                                                                                          2            2006166    2026-11-30 09:43:53.640
+PNPK3785001ZA/V1                                   VG01       6140       NULL          14          kitting                                                                                                                                                                                                                                                          2            2006166    2026-11-30 09:44:11.623
+PNPK3785001ZA/V1                                   VG01       6140       NULL          8           kitting                                                                                                                                                                                                                                                          2            2006166    2026-12-01 09:24:45.547
 
--- 3. Chi tiết box của RC
-SELECT * FROM tblReceivingCardDetail WHERE ReceivingCardID = @rc;
+(8 rows affected)
 
--- 4. Lịch sử khu tạm / IQC theo barcode
-SELECT ID, vitri, TTcheck2, Userid, Dateinsert, QCendtime, QCendtime2
-FROM DM_FreeLocation
-WHERE Barcode = '99802;PNPK3785001ZA/V1;3;1140;VR01;VE041;DECT';
+ReceivingCardDetailID ReceivingCardID      Material                                           DateCode Barcode                                                                                                                                                                                                                                                          UnitNo     TotalQuantity          CurrentQuantity        LotNo                Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  DAInvoiceItemDetailID IsPOPending
+--------------------- -------------------- -------------------------------------------------- -------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------- ---------------------- ---------------------- -------------------- ------ ----------------------- ---------- ----------------------- ---------- --------------------- -----------
+1738053               99802                PNPK3785001ZA/V1                                            PNPK3785001ZA/V1;50;19-Nov;PSNV;b6ab2f3a-fd95-4f7e-92cc-f654e84da15b;DYNAPAC;;;;1                                                                                                                                                                                           3                      3                                           0      2024-11-29 16:55:22.187 2000110    NULL                    NULL       NULL                  0
+
+(1 row affected)
+
+ID          vitri                                              TTcheck2                                           Userid                                             Dateinsert              QCendtime               QCendtime2
+----------- -------------------------------------------------- -------------------------------------------------- -------------------------------------------------- ----------------------- ----------------------- -----------------------
+
+(0 rows affected)
+
+
+Completion time: 2026-12-02T09:11:58.5331323+07:00

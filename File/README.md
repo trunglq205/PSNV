@@ -1,43 +1,16 @@
-Text
----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
--- =============================================
--- Author:		tu.nguenthe
--- =============================================
-CREATE PROCEDURE [dbo].[UpdateBarCodeForReceivingCard]
-	-- Add the parameters for the stored procedure here
-	@barcode nvarchar(4000),
-	@id nvarchar(10),
-	@userid nvarchar(10)
-AS
+DECLARE @t1 datetime = '2026-12-02 08:26:00', @t2 datetime = '2026-12-02 08:29:00';
 
-BEGIN TRY
-	BEGIN TRANSACTION;
-    -- Query
-	UPDATE tblReceivingCard
-	SET [Barcode] = @barcode, UpdatedBy = @userid
-	--, UpdatedDate = GETDATE()
-	WHERE ReceivingCardID = @id;
-	-- Commit
-    COMMIT TRANSACTION;
+-- Các bảng có cột UpdatedDate/CreatedDate được ghi đúng khoảng giờ đó
+SELECT 'tblStorageTicketDetail' AS Bang, Material, Sloc, StoreQuantity, ReasonOutStorage, CreatedBy, CreatedDate
+FROM tblStorageTicketDetail
+WHERE Material = 'PNPK3785001ZA/V1' AND CreatedDate BETWEEN @t1 AND @t2;
 
-	Select * from tblReceivingCard where ReceivingCardID = @id 
-END TRY
-BEGIN CATCH
-	IF @@TRANCOUNT > 0
-        ROLLBACK TRANSACTION
+SELECT 'tblBlockReceivingCard' AS Bang, *
+FROM tblBlockReceivingCard
+WHERE ReceivingCardID = 99802 AND (CreatedDate BETWEEN @t1 AND @t2 OR UpdatedDate BETWEEN @t1 AND @t2);
 
-    DECLARE @ErrorMessage NVARCHAR(4000);  
-    DECLARE @ErrorSeverity INT;  
-    DECLARE @ErrorState INT;  
-
-
-    SELECT   
-       @ErrorMessage = ERROR_MESSAGE(),  
-       @ErrorSeverity = ERROR_SEVERITY(),  
-       @ErrorState = ERROR_STATE(); 
-	   
-    RAISERROR (@ErrorMessage, @ErrorSeverity, @ErrorState);  
-END CATCH;
-
-
-Completion time: 2026-12-02T08:50:47.9475419+07:00
+-- Các RC khác cũng bị 9999999 cập nhật sáng nay: cùng một đợt hay chỉ một RC
+SELECT ReceivingCardID, Material, Status, TemporaryAreaCode, CurrentQuantity, UpdatedDate
+FROM tblReceivingCard
+WHERE UpdatedBy = '9999999' AND UpdatedDate >= '2026-12-02'
+ORDER BY UpdatedDate;

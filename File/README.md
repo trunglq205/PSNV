@@ -1,48 +1,209 @@
-ID	ID_ModelType	Model_Name	CategoryID	UserName_Insert	Username_Update	DateTime_Insert	DateTime_Update	Flag_Delete	Special_Type
-43	1	SP_PBX	1	2013168	NULL	2020-09-29 13:01:11.013	NULL	N	NULL
-44	2	SP_SCN	2	2013168	NULL	2020-09-29 13:01:11.370	NULL	N	NULL
-45	3	SP_AIO	3	2013168	NULL	2020-09-29 13:01:11.500	NULL	N	NULL
-46	4	SP_BFAX	4	2013168	NULL	2020-09-29 13:01:11.647	NULL	N	NULL
-47	5	SP_Faxboard	5	2013168	NULL	2020-09-29 13:01:11.827	NULL	N	NULL
-48	6	SP_DP	6	2013168	NULL	2020-09-29 13:01:12.010	NULL	N	NULL
-49	7	SP_DECT	7	2013168	NULL	2020-09-29 13:01:12.173	NULL	N	NULL
-50	8	SP_Headphone	8	2013168	NULL	2020-09-29 13:01:12.330	NULL	N	NULL
-51	9	SP_HD Com	9	2013168	NULL	2020-09-29 13:01:12.513	NULL	N	NULL
-52	10	SP_Projector	10	2013168	NULL	2020-09-29 13:01:12.710	NULL	N	NULL
-54	12	Model_PBX	1	2013168	NULL	2020-09-29 13:01:12.980	NULL	N	NULL
-55	13	Model_SCN	2	2013168	NULL	2020-09-29 13:01:13.127	NULL	N	NULL
-56	14	Model_AIO	3	2013168	NULL	2020-09-29 13:01:13.237	NULL	N	NULL
-57	15	Model_BFAX	4	2013168	NULL	2020-09-29 13:01:13.310	NULL	N	NULL
-58	16	Model_Faxboard	5	2013168	NULL	2020-09-29 13:01:13.450	NULL	N	NULL
-59	17	Model_DP	6	2013168	NULL	2020-09-29 13:01:13.617	NULL	N	NULL
-60	18	Model_DECT	7	2013168	NULL	2020-09-29 13:01:13.703	NULL	N	NULL
-61	19	Model_Headphone	8	2013168	NULL	2020-09-29 13:01:13.820	NULL	N	NULL
-62	20	Model_HD Com	9	2013168	NULL	2020-09-29 13:01:13.890	NULL	N	NULL
-63	21	Model_Projector	10	2013168	NULL	2020-09-29 13:01:13.937	NULL	N	NULL
-69	23	Special_Ref_PAPVN	12	2013168	NULL	2020-12-08 14:07:54.673	NULL	N	PAPVN
-70	24	Special_Washing_PAPVN	12	2013168	NULL	2020-12-08 14:07:54.750	NULL	N	PAPVN
-71	25	Special_DP oversea_Other	12	2013168	NULL	2020-12-08 14:07:54.797	NULL	N	OTHER
-72	26	Special_Dect oversea_Other	12	2013168	NULL	2020-12-08 14:07:54.850	NULL	N	OTHER
-73	27	Special_DP Domestic_Other	12	2013168	NULL	2020-12-08 14:07:54.907	NULL	N	OTHER
-74	28	Special_Dect Domestic_Other	12	2013168	NULL	2020-12-08 14:07:54.963	NULL	N	OTHER
-75	29	Special_DP Domestic Discount_Other	12	2013168	NULL	2020-12-08 14:07:55.027	NULL	N	OTHER
-76	30	Special_IPO VND_Other	12	2013168	NULL	2020-12-08 14:07:55.077	NULL	N	OTHER
-77	31	Special_IPO USD_Other	12	2013168	NULL	2020-12-08 14:07:55.133	NULL	N	OTHER
-78	32	Special_DP oversea PSV_Other	12	2013168	NULL	2020-12-08 14:07:55.180	NULL	N	OTHER
-79	33	Special_Dect oversea PSV_Other	12	2013168	NULL	2020-12-08 14:07:55.243	NULL	N	OTHER
-81	34	Special_Microwave Model_Other	12	2013168	NULL	2021-06-01 13:58:00.000	NULL	N	OTHER
-82	35	Special_Microwave SP_Other	12	2013168	NULL	2021-06-01 13:58:00.000	NULL	N	OTHER
-83	36	SP_Sound Biz 	13	2013168	NULL	2021-06-16 11:32:19.370	NULL	N	NULL
-84	37	Model_Sound Biz 	13	2013168	NULL	2021-06-16 11:32:19.427	NULL	N	NULL
-85	38	Special_Other_Common	12	2013168	NULL	2021-07-07 00:00:00.000	NULL	N	OTHER
-86	39	Special_Microwave oversea_Other	12	2013168	NULL	2021-07-20 00:00:00.000	NULL	N	OTHER
-87	40	Special_Microwave Domestic_Other	12	2013168	NULL	2022-06-26 14:11:08.130	NULL	N	OTHER
-88	41	Model_Television	14	2014717	NULL	2023-03-30 08:41:15.573	NULL	N	NULL
-89	42	SP_Television	14	2014717	NULL	2023-03-30 08:41:55.240	NULL	N	NULL
-90	43	Special_Oled TV oversea_Other	14	2014717	NULL	2023-04-07 16:13:17.253	NULL	N	OTHER
-91	44	Special_Sound biz SP ( Sale to PV)_Other	13	2014717	NULL	2023-05-24 09:12:53.273	NULL	N	OTHER
-92	45	Special_Microwave SP ( Sale to PV)_Other	12	2014717	NULL	2023-06-05 12:48:12.137	NULL	N	OTHER
-93	46	Special_Digital camera oversea_Other	15	NULL	NULL	2025-06-04 17:00:47.530	NULL	N	OTHER
-94	47	Model_Camera	15	NULL	NULL	2025-06-04 17:00:59.977	NULL	N	NULL
-95	48	SP_Camera	15	NULL	NULL	2025-06-04 17:01:05.160	NULL	N	NULL
-96	49	Special_Camera SP ( Sale to PV)_Other	15	2015595	NULL	2026-10-05 10:25:29.980	NULL	N	OTHER
+/* ============================================================================
+   LUỒNG NG MỚI — chuyển phiếu đang kẹt ở bước đã bỏ
+   ----------------------------------------------------------------------------
+   Vì sao: từ 03/12 bước "FA kết luận OK/NG" (current_step = 'fa_confirm') bị
+   bỏ, endpoint fa-confirm cũng bỏ. Phiếu nào ĐANG đứng ở bước đó sau khi deploy
+   sẽ KHÔNG CÒN NÚT NÀO đẩy đi được — kẹt vĩnh viễn, và pallet của nó cũng kẹt
+   ở inspection_status = 'ng' nên không xuất được.
+
+   Script chuyển chúng sang 'fa_fix' (FA xử lý rồi xác nhận) — đúng bước mà
+   luồng mới dành cho FA.
+
+   MẶC ĐỊNH CHỈ XEM, KHÔNG GHI. Đặt @Apply = 1 mới ghi.
+
+   Mục 3 còn liệt kê dữ liệu cũ bị ảnh hưởng bởi thay đổi thứ hai: phiếu đã
+   đóng mà pallet_status_before khác 'pass'. Những pallet đó trước đây bị trả
+   về 'pass' cố định; từ nay phiếu mới sẽ hoàn nguyên đúng trạng thái cũ.
+   Script KHÔNG tự sửa ngược dữ liệu cũ — chỉ cho thấy phạm vi, vì không biết
+   được pallet đó từ lúc ấy tới giờ đã qua những gì.
+
+   Chạy trên DEV. Sai database thì script tự dừng.
+   ========================================================================== */
+
+SET NOCOUNT ON;
+GO
+
+IF RIGHT(DB_NAME(), 4) <> N'_DEV'
+BEGIN
+    RAISERROR(N'DUNG: script nay co the GHI DU LIEU, chi chay tren _DEV. Dang o [%s].',
+              16, 1, DB_NAME());
+    SET NOEXEC ON;
+END
+GO
+
+PRINT N'=== Database: ' + DB_NAME() + N' ===';
+GO
+
+
+/* ========================================================================
+   MUC 1 — Phieu dang o buoc da bo
+   ======================================================================== */
+PRINT N'';
+PRINT N'### MUC 1: Phieu dang current_step = fa_confirm (se bi ket)';
+GO
+
+SELECT  n.id                  AS [Id],
+        n.doc_no              AS [SoPhieu],
+        n.doc_status           AS [TrangThai],
+        n.current_step         AS [BuocHienTai],
+        n.oqc_status           AS [OQC],
+        n.fa_status            AS [FA],
+        n.fa_result            AS [KetLuanFA],
+        n.review_round         AS [Vong],
+        -- pallet_code KHONG phai cot cua ng_inspections (bang chi co 37 cot,
+        -- khong co pallet_code / model / category_code) — phai lay tu
+        -- wms.pallets qua lot_id.
+        RTRIM(p.pallet_id)     AS [PalletID],
+        p.inspection_status    AS [DauPallet],
+        n.pallet_status_before AS [DauTruocKhiNG]
+FROM        wms.ng_inspections n
+LEFT JOIN   wms.pallets p ON p.id = n.lot_id AND p.is_deleted = 0
+WHERE   n.is_deleted = 0
+  AND   n.current_step = N'fa_confirm'
+  AND   n.doc_status NOT IN (N'finalized', N'cancelled')
+ORDER   BY n.id;
+GO
+
+PRINT N'   -> Rong = khong co phieu nao bi ket, khong phai chay muc 2.';
+GO
+
+
+/* ========================================================================
+   MUC 2 — Chuyen sang fa_fix
+   ------------------------------------------------------------------------
+   Vi sao chuyen sang fa_fix chu khong phai oqc_confirm:
+     • oqc_status = 'ng'      -> OQC da ket luan khong dat, FA PHAI xu ly. fa_fix.
+     • oqc_status = 'ok'      -> luong CU day xuong bat FA ket luan; luong MOI
+                                 thi OQC noi OK la dong phieu. Nhung script
+                                 KHONG tu dong phieu ho OQC: dong phieu keo theo
+                                 hoan nguyen pallet va ghi finalized_by, tuc
+                                 quyet dinh nghiep vu. Day sang fa_fix de FA xac
+                                 nhan roi OQC danh gia lai mot luot — cham hon
+                                 mot buoc nhung khong ai bi ghi ten vao mot
+                                 quyet dinh ho chua bam.
+     • oqc_status = 'skipped' -> loai bo OQC, FA xu ly roi xac nhan la dong. fa_fix.
+   Ca ba truong hop deu la fa_fix, nen khong can CASE.
+   ======================================================================== */
+PRINT N'';
+PRINT N'### MUC 2: Chuyen fa_confirm -> fa_fix';
+GO
+
+DECLARE @Apply bit = 0;        -- <<< dat 1 de GHI THAT
+DECLARE @n int;
+
+SELECT  @n = COUNT(*)
+FROM    wms.ng_inspections
+WHERE   is_deleted = 0
+  AND   current_step = N'fa_confirm'
+  AND   doc_status NOT IN (N'finalized', N'cancelled');
+
+PRINT N'   So phieu se chuyen: ' + CAST(@n AS nvarchar(10));
+
+IF @Apply = 0
+BEGIN
+    PRINT N'   @Apply = 0 -> CHI XEM, khong ghi gi.';
+    PRINT N'   Dat @Apply = 1 roi chay lai de ghi.';
+END
+ELSE IF @n = 0
+    PRINT N'   Khong co phieu nao -> khong ghi gi.';
+ELSE
+BEGIN
+    BEGIN TRY
+        BEGIN TRAN;
+
+        UPDATE  wms.ng_inspections
+        SET     current_step = N'fa_fix',
+                updated_at   = SYSDATETIME(),
+                updated_by   = N'ng-flow-migrate'
+        WHERE   is_deleted = 0
+          AND   current_step = N'fa_confirm'
+          AND   doc_status NOT IN (N'finalized', N'cancelled');
+
+        PRINT N'   DA CHUYEN ' + CAST(@@ROWCOUNT AS nvarchar(10)) + N' phieu.';
+
+        /* Nhat ky: de nguoi doc phieu biet vi sao buoc nhay, chu khong tuong
+           ai do bam. step = 'fa_fix' / action = 'migrate' — action nay KHONG
+           trung voi action nao ma giao dien sinh ra (submit/cancel/ok/ng/done),
+           nen cac switch hien thi roi vao nhanh mac dinh va khong hien sai. */
+        INSERT INTO wms.ng_inspection_approvals
+            (ng_id, step, action, resolution, comment, acted_by, acted_at)
+        SELECT  n.id, N'fa_fix', N'migrate', NULL,
+                N'Buoc "FA ket luan OK/NG" da bo 03/12; phieu duoc chuyen sang buoc FA xu ly.',
+                N'ng-flow-migrate', SYSDATETIME()
+        FROM    wms.ng_inspections n
+        WHERE   n.is_deleted = 0
+          AND   n.current_step = N'fa_fix'
+          AND   n.doc_status NOT IN (N'finalized', N'cancelled')
+          AND   NOT EXISTS (SELECT 1 FROM wms.ng_inspection_approvals a
+                            WHERE a.ng_id = n.id AND a.action = N'migrate');
+
+        PRINT N'   Ghi ' + CAST(@@ROWCOUNT AS nvarchar(10)) + N' dong nhat ky.';
+
+        COMMIT;
+        PRINT N'   Xong, da commit.';
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        PRINT N'   LOI - da rollback, khong ghi gi:';
+        PRINT N'     ' + ERROR_MESSAGE() + N' (dong '
+            + CAST(ERROR_LINE() AS nvarchar(10)) + N')';
+    END CATCH
+END
+GO
+
+
+/* ========================================================================
+   MUC 3 — CHI DOC: pham vi anh huong cua viec hoan nguyen dau pallet
+   ------------------------------------------------------------------------
+   Tu 03/12 phieu dong se tra pallet ve DUNG pallet_status_before thay vi
+   'pass' co dinh. Muc nay cho thay da co bao nhieu pallet tung bi doi nghia
+   boi hanh vi cu — de biet co can ra soat tay hay khong.
+   ======================================================================== */
+PRINT N'';
+PRINT N'### MUC 3 (chi doc): phieu DA DONG ma dau truoc khi NG khac pass';
+GO
+
+SELECT  n.pallet_status_before AS [DauTruocKhiNG],
+        COUNT(*)               AS [SoPhieu],
+        MIN(n.finalized_at)    AS [SomNhat],
+        MAX(n.finalized_at)    AS [MuonNhat]
+FROM    wms.ng_inspections n
+WHERE   n.is_deleted = 0
+  AND   n.doc_status = N'finalized'
+  AND   ISNULL(n.pallet_status_before, N'') NOT IN (N'', N'pass')
+GROUP   BY n.pallet_status_before
+ORDER   BY [SoPhieu] DESC;
+GO
+
+PRINT N'   -> Rong = hanh vi cu chua lam sai pallet nao, khong phai ra soat.';
+PRINT N'   -> Co dong inspection_exempt = tung co pallet mien kiem bi doi thanh';
+PRINT N'      pass. Nhung pallet do trong wms.pallets co the da doi tiep tu luc';
+PRINT N'      ay, nen script KHONG tu sua nguoc.';
+GO
+
+
+/* ========================================================================
+   MUC 4 — CHI DOC: con phieu nao o buoc la khong?
+   ======================================================================== */
+PRINT N'';
+PRINT N'### MUC 4 (chi doc): phan bo current_step cua phieu dang mo';
+GO
+
+SELECT  n.current_step AS [Buoc],
+        n.oqc_status   AS [OQC],
+        COUNT(*)       AS [SoPhieu]
+FROM    wms.ng_inspections n
+WHERE   n.is_deleted = 0
+  AND   n.doc_status NOT IN (N'finalized', N'cancelled')
+GROUP   BY n.current_step, n.oqc_status
+ORDER   BY [SoPhieu] DESC;
+GO
+
+PRINT N'   -> Buoc hop le cua luong moi: created | oqc_confirm | fa_fix.';
+PRINT N'      Con dong fa_confirm nao = muc 2 chua chay (hoac chay voi @Apply = 0).';
+GO
+
+SET NOEXEC OFF;
+PRINT N'';
+PRINT N'=== Xong ===';
+GO

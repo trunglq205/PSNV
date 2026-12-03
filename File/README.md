@@ -1,13 +1,11 @@
 -- Preview trước
-SELECT s.PartNo, s.VendorCode, s.MakerName AS MakerName_Cu, p.Vendor AS MakerName_Moi
+SELECT s.PartNo, s.VendorCode, s.MakerName AS MakerName_Cu, p.MakerName AS MakerName_Moi
 FROM tblShortageSimulation s
-INNER JOIN tbl_PartMater p ON s.PartNo = p.PartNo
-WHERE s.VendorCode = p.Vendor
-  AND (s.MakerName <> p.Vendor OR s.MakerName IS NULL)
+INNER JOIN tbl_PartMater p ON s.PartNo = p.PartNo AND s.VendorCode = p.VendorCode
+WHERE s.MakerName <> p.MakerName OR s.MakerName IS NULL
 
-
-  UPDATE s
-SET s.MakerName = p.Vendor
+-- Nếu đúng thì chạy update
+UPDATE s
+SET s.MakerName = p.MakerName
 FROM tblShortageSimulation s
-INNER JOIN tbl_PartMater p ON s.PartNo = p.PartNo
-WHERE s.VendorCode = p.Vendor
+INNER JOIN tbl_PartMater p ON s.PartNo = p.PartNo AND s.VendorCode = p.VendorCode

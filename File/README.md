@@ -4,23 +4,4 @@ System.NullReferenceException
   Source=<Cannot evaluate the exception source>
   StackTrace:
 <Cannot evaluate the exception stack trace>
-ở đoạn: 
-
-        private void releaseObject(object obj)
-        {
-            try
-            {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(obj);
-                obj = null;
-            }
-            catch
-            {
-                obj = null;
-
-            }
-            finally
-            {
-
-                GC.Collect();
-            }
-        }
+bị lỗi ở dòng: objMain.Controls["menuStrip1"].Enabled = true;

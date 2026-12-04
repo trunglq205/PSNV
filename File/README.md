@@ -1,18 +1,30 @@
--- 1. Kế hoạch / đã nhận / còn lại của PO item (theo SP hệ thống)
-EXEC GetPOPending @pono = '4500319632', @item = '0019';
+PONo                           Item       PlanQuantity           GRQuantity             SUB                    Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  BarcodeRCDetail
+------------------------------ ---------- ---------------------- ---------------------- ---------------------- ------ ----------------------- ---------- ----------------------- ---------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+4500319632                     00019      9000                   6000                   3000                   0      2026-12-04 04:51:50.420 9999999    2026-12-04 13:29:36.340 2006687    4500319632;0019;B0JCGD000002;6000;;
 
--- 2. Các box đã quét nhận vào RC cho PO item này
-SELECT rc.ReceivingCardID, rc.Status, d.ReceivingCardDetailID, d.Barcode,
-       d.TotalQuantity, d.CurrentQuantity, d.DAInvoiceItemDetailID, d.IsPOPending,
-       d.CreatedDate, d.CreatedBy
-FROM tblReceivingCardDetail d
-JOIN tblReceivingCard rc ON rc.ReceivingCardID = d.ReceivingCardID
-WHERE d.Barcode LIKE '4500319632;0019;%'
-   OR d.Barcode LIKE '4500319632;19;%'
-ORDER BY d.CreatedDate;
+ReceivingCardID      Status ReceivingCardDetailID Barcode                                                                                                                                                                                                                                                          TotalQuantity          CurrentQuantity        DAInvoiceItemDetailID IsPOPending CreatedDate             CreatedBy
+-------------------- ------ --------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------------------- ---------------------- --------------------- ----------- ----------------------- ----------
+577421               0      3584445               4500319632;0019;B0JCGD000002;6000;;                                                                                                                                                                                                                              6000                   6000                   357436                1           2026-12-04 13:29:35.820 2006687
 
--- 3. Tìm các bảng PO / DA có cột PONo, để tra chi tiết từng dòng kế hoạch
-SELECT TABLE_NAME, COLUMN_NAME
-FROM INFORMATION_SCHEMA.COLUMNS
-WHERE COLUMN_NAME IN ('PONo', 'PONumber', 'POItem')
-ORDER BY TABLE_NAME;
+(1 row affected)
+
+TABLE_NAME                                                                                                                       COLUMN_NAME
+-------------------------------------------------------------------------------------------------------------------------------- --------------------------------------------------------------------------------------------------------------------------------
+DM_FreeLocation                                                                                                                  PONo
+tblBarcodeNG                                                                                                                     POItem
+tblBarcodeNG                                                                                                                     PONo
+tblDAItemDetail                                                                                                                  POItem
+tblDAItemDetail                                                                                                                  PONo
+tblDataDAErrorToSAP                                                                                                              POItem
+tblDataDAErrorToSAP                                                                                                              PONo
+tblDataInvoiceErrorToSAP                                                                                                         POItem
+tblDataInvoiceErrorToSAP                                                                                                         PONo
+tblInvoiceItemDetail                                                                                                             POItem
+tblInvoiceItemDetail                                                                                                             PONo
+tblPOPending                                                                                                                     PONo
+View_DM_FreeLocation                                                                                                             PONo
+
+(13 rows affected)
+
+
+Completion time: 2026-12-04T16:52:44.7897331+07:00

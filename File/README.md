@@ -1,11 +1,26 @@
--- Preview trước
-SELECT s.PartNo, s.VendorCode, s.MakerName AS MakerName_Cu, p.MakerName AS MakerName_Moi
-FROM tblShortageSimulation s
-INNER JOIN tbl_PartMater p ON s.PartNo = p.PartNo AND s.VendorCode = p.VendorCode
-WHERE s.MakerName <> p.MakerName OR s.MakerName IS NULL
+    public string GetExcuteScalar(string storedname, string[] parameter, object[] objVal)
+    {
 
--- Nếu đúng thì chạy update
-UPDATE s
-SET s.MakerName = p.MakerName
-FROM tblShortageSimulation s
-INNER JOIN tbl_PartMater p ON s.PartNo = p.PartNo AND s.VendorCode = p.VendorCode
+        OpenConnection();
+        cmd = new SqlCommand(storedname, cnn);
+        cmd.CommandType = CommandType.StoredProcedure;
+        for (int i = 0; i < parameter.Length; i++)
+        {
+            cmd.Parameters.Add(new SqlParameter(parameter[i], objVal[i]));
+        }
+        string result = cmd.ExecuteScalar().ToString();
+        CloseConnection();
+        return result;
+
+
+    }
+
+
+    thấy tung lỗi ở dòng: string result = cmd.ExecuteScalar().ToString();
+
+  System.Data.SqlClient.SqlException
+  HResult=0x80131904
+  Message=Timeout expired.  The timeout period elapsed prior to completion of the operation or the server is not responding.
+  Source=.Net SqlClient Data Provider
+  StackTrace:
+<Cannot evaluate the exception stack trace>

@@ -1,30 +1,8 @@
-PONo                           Item       PlanQuantity           GRQuantity             SUB                    Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  BarcodeRCDetail
------------------------------- ---------- ---------------------- ---------------------- ---------------------- ------ ----------------------- ---------- ----------------------- ---------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-4500319632                     00019      9000                   6000                   3000                   0      2026-12-04 04:51:50.420 9999999    2026-12-04 13:29:36.340 2006687    4500319632;0019;B0JCGD000002;6000;;
+-- Các dòng DA / invoice của PO item này, và dòng nào đã có RC
+SELECT 'DA' AS Nguon, d.*
+FROM tblDAItemDetail d
+WHERE d.PONo = '4500319632' AND d.POItem IN ('0019', '00019', '19');
 
-ReceivingCardID      Status ReceivingCardDetailID Barcode                                                                                                                                                                                                                                                          TotalQuantity          CurrentQuantity        DAInvoiceItemDetailID IsPOPending CreatedDate             CreatedBy
--------------------- ------ --------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------------------- ---------------------- --------------------- ----------- ----------------------- ----------
-577421               0      3584445               4500319632;0019;B0JCGD000002;6000;;                                                                                                                                                                                                                              6000                   6000                   357436                1           2026-12-04 13:29:35.820 2006687
-
-(1 row affected)
-
-TABLE_NAME                                                                                                                       COLUMN_NAME
--------------------------------------------------------------------------------------------------------------------------------- --------------------------------------------------------------------------------------------------------------------------------
-DM_FreeLocation                                                                                                                  PONo
-tblBarcodeNG                                                                                                                     POItem
-tblBarcodeNG                                                                                                                     PONo
-tblDAItemDetail                                                                                                                  POItem
-tblDAItemDetail                                                                                                                  PONo
-tblDataDAErrorToSAP                                                                                                              POItem
-tblDataDAErrorToSAP                                                                                                              PONo
-tblDataInvoiceErrorToSAP                                                                                                         POItem
-tblDataInvoiceErrorToSAP                                                                                                         PONo
-tblInvoiceItemDetail                                                                                                             POItem
-tblInvoiceItemDetail                                                                                                             PONo
-tblPOPending                                                                                                                     PONo
-View_DM_FreeLocation                                                                                                             PONo
-
-(13 rows affected)
-
-
-Completion time: 2026-12-04T16:52:44.7897331+07:00
+SELECT 'Invoice' AS Nguon, i.*
+FROM tblInvoiceItemDetail i
+WHERE i.PONo = '4500319632' AND i.POItem IN ('0019', '00019', '19');

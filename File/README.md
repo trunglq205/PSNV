@@ -1,4 +1,1 @@
-INSERT INTO tblRuleKitting (Category, KittingType, Priority, Status, CreatedDate, CreatedBy)
-VALUES 
-('IMS', 'Common', 1, 0, GETDATE(), 999999),
-('IMS', 'Type',   2, 0, GETDATE(), 999999);
+577856;ZM4FPR3500K115;25;1A10;VR01;VB020;PMD

@@ -1,2 +1,4 @@
-name	is_unique	has_filter	filter_definition
-ux_locators_new_code	1	1	([is_deleted]=(0))
+INSERT INTO tblRuleKitting (Category, KittingType, Priority, Status, CreatedDate, CreatedBy)
+VALUES 
+('IMS', 'Common', 1, 0, GETDATE(), 999999),
+('IMS', 'Type',   2, 0, GETDATE(), 999999);

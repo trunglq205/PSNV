@@ -1,3 +1,8 @@
-KittingCardID	RCID	RCDetailID	KittingListDetailId	KittingTimeType	Plant	PartNo	Model	Quantity	DateTimeKitting	Time	Line	Sloc	Barcode	PosFA	PosMCS	PicUser	Status	CreatedDate	CreatedBy	UpdatedDate	UpdatedBy	PL
-2882517	545810		3025098	N1	VG01	A2379-3G90	NE-SCV3CJSE-V4	20	2026-12-09 09:05:17.810	09:00	MW3	6120	NE-SCV3CJSE-V4;A2379-3G90;MW3;20;;6120;2026-12-10;09:00;N1;VG01;MW;MW;0;P;2882517	CB3	1.B29B.3.03	2002944	1	2026-12-09 09:05:17.810	2002944	NULL	NULL	
-2882518	545810		3025098	N1	VG01	A2379-3G90	NE-SCV3CJSE-V4	20	2026-12-09 09:05:17.810	09:00	MW3	6120	NE-SCV3CJSE-V4;A2379-3G90;MW3;20;;6120;2026-12-10;09:00;N1;VG01;MW;MW;0;P;2882518	CB3	1.B29B.3.03	2002944	1	2026-12-09 09:05:17.810	2002944	NULL	NULL	
+SELECT ID, KittingListID, Material, Quantity, QuantityReplace, PickedQuantity, KittingStatus, UpdatedDate, UpdatedBy
+FROM tblKittingListDetail WHERE ID = 3025098;
+
+SELECT KittingCardID, RCID, Quantity, Status, CreatedDate, CreatedBy
+FROM tblKittingCard WHERE KittingListDetailId = 3025098 ORDER BY KittingCardID;
+
+SELECT ReceivingCardID, TotalQuantity, CurrentQuantity, Status
+FROM tblReceivingCard WHERE ReceivingCardID = 545810;

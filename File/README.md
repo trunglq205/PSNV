@@ -1,12 +1,21 @@
--- RC 545810 bị trừ bao nhiêu lúc tạo card (09:05) và các thao tác chiều nay
-SELECT Material, Plant, Sloc, StoreQuantity, Stock, ReasonOutStorage, ActionStatus, CreatedBy, CreatedDate
-FROM tblStorageTicketDetail
-WHERE Material = 'A2379-3G90'
-  AND CreatedDate BETWEEN '2026-12-09 09:00' AND '2026-12-09 14:00'
-ORDER BY CreatedDate;
+Material                                           Plant      Sloc       StoreQuantity Stock       ReasonOutStorage                                                                                                                                                                                                                                                 ActionStatus CreatedBy  CreatedDate
+-------------------------------------------------- ---------- ---------- ------------- ----------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ------------ ---------- -----------------------
+A2379-3G90                                         VG01       6120       NULL          1137        kitting                                                                                                                                                                                                                                                          2            2002944    2026-12-09 09:04:48.410
+A2379-3G90                                         VG01       6120       NULL          1117        kitting                                                                                                                                                                                                                                                          2            2002944    2026-12-09 09:05:17.893
+A2379-3G90                                         VG01       6120       NULL          1097        kitting                                                                                                                                                                                                                                                          2            2002944    2026-12-09 09:05:18.370
+A2379-3G90                                         VG01       6310       20            NULL        Tách RC Return                                                                                                                                                                                                                                                   0            2002944    2026-12-09 09:06:55.313
+A2379-3G90                                         VG01       6120       NULL          1077        kitting                                                                                                                                                                                                                                                          2            2002944    2026-12-09 09:13:03.820
+A2379-3G90                                         VG01       6120       NULL          1077        revert kitting                                                                                                                                                                                                                                                   2            2000110    2026-12-09 13:26:10.917
+A2379-3G90                                         VG01       6120       40            1077        Tách RC Return                                                                                                                                                                                                                                                   0            2000110    2026-12-09 13:26:10.923
+A2379-3G90                                         VG01       6120       40            1117        NULL                                                                                                                                                                                                                                                             0            2002944    2026-12-09 13:38:48.257
+A2379-3G90                                         VG01       6120       NULL          1097        kitting                                                                                                                                                                                                                                                          2            2002944    2026-12-09 13:55:41.420
 
--- Chi tiết box của RC 545810: box nào đã bị trừ
-SELECT ReceivingCardDetailID, Barcode, TotalQuantity, CurrentQuantity, Status, UpdatedDate, UpdatedBy
-FROM tblReceivingCardDetail
-WHERE ReceivingCardID = 545810 AND UpdatedDate >= '2026-12-09'
-ORDER BY UpdatedDate;
+(9 rows affected)
+
+ReceivingCardDetailID Barcode                                                                                                                                                                                                                                                          TotalQuantity          CurrentQuantity        Status UpdatedDate             UpdatedBy
+--------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------------------- ---------------------- ------ ----------------------- ----------
+
+(0 rows affected)
+
+
+Completion time: 2026-12-09T15:01:35.1770943+07:00

@@ -1,22 +1,12 @@
-ID                   KittingListID        Material                       Quantity               QuantityReplace        PickedQuantity         KittingStatus UpdatedDate             UpdatedBy
--------------------- -------------------- ------------------------------ ---------------------- ---------------------- ---------------------- ------------- ----------------------- ----------
-3025098              506325               A2379-3G90                     20                     0                      20                     1             2026-12-09 13:56:40.143 2002944
+-- RC 545810 bị trừ bao nhiêu lúc tạo card (09:05) và các thao tác chiều nay
+SELECT Material, Plant, Sloc, StoreQuantity, Stock, ReasonOutStorage, ActionStatus, CreatedBy, CreatedDate
+FROM tblStorageTicketDetail
+WHERE Material = 'A2379-3G90'
+  AND CreatedDate BETWEEN '2026-12-09 09:00' AND '2026-12-09 14:00'
+ORDER BY CreatedDate;
 
-(1 row affected)
-
-KittingCardID        RCID                                                                                                                                                                                                                                                             Quantity               Status CreatedDate             CreatedBy
--------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------------------- ------ ----------------------- ----------
-2882517              545810                                                                                                                                                                                                                                                           20                     1      2026-12-09 09:05:17.810 2002944
-2882518              545810                                                                                                                                                                                                                                                           20                     1      2026-12-09 09:05:17.810 2002944
-2884258              580117                                                                                                                                                                                                                                                           20                     3      2026-12-09 13:55:41.360 2002944
-
-(3 rows affected)
-
-ReceivingCardID      TotalQuantity          CurrentQuantity        Status
--------------------- ---------------------- ---------------------- ------
-545810               480                    117                    0
-
-(1 row affected)
-
-
-Completion time: 2026-12-09T14:58:22.9940040+07:00
+-- Chi tiết box của RC 545810: box nào đã bị trừ
+SELECT ReceivingCardDetailID, Barcode, TotalQuantity, CurrentQuantity, Status, UpdatedDate, UpdatedBy
+FROM tblReceivingCardDetail
+WHERE ReceivingCardID = 545810 AND UpdatedDate >= '2026-12-09'
+ORDER BY UpdatedDate;

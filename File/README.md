@@ -1,8 +1,22 @@
-SELECT ID, KittingListID, Material, Quantity, QuantityReplace, PickedQuantity, KittingStatus, UpdatedDate, UpdatedBy
-FROM tblKittingListDetail WHERE ID = 3025098;
+ID                   KittingListID        Material                       Quantity               QuantityReplace        PickedQuantity         KittingStatus UpdatedDate             UpdatedBy
+-------------------- -------------------- ------------------------------ ---------------------- ---------------------- ---------------------- ------------- ----------------------- ----------
+3025098              506325               A2379-3G90                     20                     0                      20                     1             2026-12-09 13:56:40.143 2002944
 
-SELECT KittingCardID, RCID, Quantity, Status, CreatedDate, CreatedBy
-FROM tblKittingCard WHERE KittingListDetailId = 3025098 ORDER BY KittingCardID;
+(1 row affected)
 
-SELECT ReceivingCardID, TotalQuantity, CurrentQuantity, Status
-FROM tblReceivingCard WHERE ReceivingCardID = 545810;
+KittingCardID        RCID                                                                                                                                                                                                                                                             Quantity               Status CreatedDate             CreatedBy
+-------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ---------------------- ------ ----------------------- ----------
+2882517              545810                                                                                                                                                                                                                                                           20                     1      2026-12-09 09:05:17.810 2002944
+2882518              545810                                                                                                                                                                                                                                                           20                     1      2026-12-09 09:05:17.810 2002944
+2884258              580117                                                                                                                                                                                                                                                           20                     3      2026-12-09 13:55:41.360 2002944
+
+(3 rows affected)
+
+ReceivingCardID      TotalQuantity          CurrentQuantity        Status
+-------------------- ---------------------- ---------------------- ------
+545810               480                    117                    0
+
+(1 row affected)
+
+
+Completion time: 2026-12-09T14:58:22.9940040+07:00

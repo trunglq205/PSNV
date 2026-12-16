@@ -1,24 +1,2 @@
-select * from tblInvoice where InvoiceNo like '%2600000042%' and VendorCode = 'VF118'
-
-select * from tblInvoiceDetail where InvoiceID = '58649'
-
-select * from tblInvoiceItemDetail where InvoiceDetailID in (233749, 234076)
-
-
-
-InvoiceID            InvoiceNo                                          LotNo                InvoiceDate VendorCode                                         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy
--------------------- -------------------------------------------------- -------------------- ----------- -------------------------------------------------- ------ ----------------------- ---------- ----------------------- ----------
-58649                2600000042                                                              2026-09-18  VF118                                              0      2026-09-14 06:25:30.447 2009109    2026-09-18 08:32:24.930 2009109
-
-InvoiceDetailID      InvoiceID            DeliveryDate Plant      Material                                           TotalQuantity          Unit                 TrackingNumber                                     TrackingNumberUpdatedBy TrackingNumberUpdatedDate Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  Sloc
--------------------- -------------------- ------------ ---------- -------------------------------------------------- ---------------------- -------------------- -------------------------------------------------- ----------------------- ------------------------- ------ ----------------------- ---------- ----------------------- ---------- ----------
-233749               58649                2026-09-11   VR01       L5EDDYY00805                                       2016                   PC                   29LD-05814                                         2009109                 2026-09-18 16:56:42.287   0      2026-09-14 06:25:30.463 2009109    2026-09-18 16:56:42.287 NULL       1150
-234076               58649                2026-09-18   VR01       L5EDDYY00805                                       2016                   PC                   29LD-05814                                         2009109                 2026-09-18 16:56:42.287   0      2026-09-16 08:40:26.890 2009109    2026-09-18 16:56:42.287 2009109    1150
-
-InvoiceItemDetailID  InvoiceDetailID      InvoiceItem PONo                           POItem     PlanQuantity           ActualQuantity         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  NOTED                                              DATENOTED
--------------------- -------------------- ----------- ------------------------------ ---------- ---------------------- ---------------------- ------ ----------------------- ---------- ----------------------- ---------- -------------------------------------------------- -----------------------
-333581               233749               000002      4500317653                     00002      2016                   2016                   3      2026-09-14 06:25:30.487 2009109    2026-09-18 18:14:15.873 2003815    AutoMatchInv_2003815                               2026-09-18 18:14:15.873
-333953               234076               000002      4500317653                     00002      2016                   0                      0      2026-09-16 08:40:26.923 2009109    2026-09-18 08:32:24.980 2009109    NULL                                               NULL
-
-
-Completion time: 2026-12-16T14:36:40.0016096+07:00
+-- Xem SP so khớp detail theo những cột nào
+EXEC sp_helptext 'INVOICE_DETAIL_Add';

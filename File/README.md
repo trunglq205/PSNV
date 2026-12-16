@@ -1,3 +1,11 @@
+select * from tblInvoice where InvoiceNo like '%2600000042%' and VendorCode = 'VF118'
+
+select * from tblInvoiceDetail where InvoiceID = '58649'
+
+select * from tblInvoiceItemDetail where InvoiceDetailID in (233749, 234076)
+
+
+
 InvoiceID            InvoiceNo                                          LotNo                InvoiceDate VendorCode                                         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy
 -------------------- -------------------------------------------------- -------------------- ----------- -------------------------------------------------- ------ ----------------------- ---------- ----------------------- ----------
 58649                2600000042                                                              2026-09-18  VF118                                              0      2026-09-14 06:25:30.447 2009109    2026-09-18 08:32:24.930 2009109

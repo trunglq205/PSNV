@@ -1,3 +1,19 @@
-InvoiceID	InvoiceNo	VendorCode	CreatedDate	InvoiceDetailID	Material	Sloc	TotalQuantity	InvoiceItemDetailID	PlanQuantity	ActualQuantity	Status	Noted	UpdatedDate	UpdatedBy	SoBoxDaNhan
-48148	NG MW 16.03	VB013	2026-03-16 12:41:10.553	187434	F060Q-3L11	6197	11	271450	11	1	0	UpdatedBy=2009382	2026-04-07 13:48:59.370	2000110	16
-61116	NG QC 02/11/2026	VE108	2026-11-02 07:10:43.210	244401	H30026P01AP	6197	360	348763	360	1200	0	AutoMatchInv_2005731	2026-11-02 17:25:51.050	2009109	1
+BEGIN TRAN;
+
+UPDATE tblInvoiceItemDetail
+SET Status      = 3,
+    UpdatedDate = GETDATE(),
+    UpdatedBy   = '2015595',
+    Noted       = 'CloseNGPending_20261216',
+    DateNoted   = GETDATE()
+WHERE InvoiceItemDetailID IN (271450, 348763)
+  AND Status = 0;
+
+-- Phải báo đúng 2 row affected
+
+-- Kiểm tra màn Select List NG không còn 2 phiếu này
+SELECT iid.InvoiceItemDetailID, iid.PlanQuantity, iid.ActualQuantity, iid.Status
+FROM tblInvoiceItemDetail iid
+WHERE iid.InvoiceItemDetailID IN (271450, 348763);
+
+-- COMMIT;   hoặc   ROLLBACK;

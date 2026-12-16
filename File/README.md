@@ -1,62 +1,21 @@
-ObjName                                                                                                                          DoanCode
--------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-DeleteInvoiceNotYetGR                                                                                                            UPDATE tblInvoiceDetail
-	SET TotalQuantity = TotalQuantity - (
-			SELECT sum(PlanQuantity)
-			FROM @tempInvoiceItemDetail TEMP
-			WHERE TEMP.InvoiceDetailId = InvoiceDetailId
-			GROUP BY TEMP.InvoiceDetailId
-			)
-		, UpdatedBy = @uuid
-		,UpdatedDat
-DeleteMultipleInvoice                                                                                                            UPDATE tblInvoiceDetail
-	SET TotalQuantity = TotalQuantity - (
-			SELECT sum(PlanQuantity)
-			FROM @tempInvoiceItemDetail TEMP
-			WHERE TEMP.InvoiceDetailId = InvoiceDetailId
-			GROUP BY TEMP.InvoiceDetailId
-			)
-		, UpdatedBy = @uuid
-		,UpdatedDat
-INVOICE_DETAIL_ITEM_Add                                                                                                          UPDATE tblInvoiceDetail
-	SET TotalQuantity = ISNULL((
-				SELECT SUM(d.PlanQuantity)
-				FROM tblInvoiceItemDetail d
-				WHERE d.InvoiceDetailID = @InvoiceDetailID
-				), 0)
-	WHERE InvoiceDetailID = @InvoiceDetailID;
-
-	SELECT (
-			ISNULL((SELECT T
-Update_Quantity_DA_INVOCIE_Item_Detail                                                                                           Update tblInvoiceDetail set TrackingNumber = '888888', TrackingNumberUpdatedBy = 'PMD', TrackingNumberUpdatedDate = getdate() where InvoiceDetailID = @InvoiceDetailIDCheck
-
-
-							end
-
-						--if(@InvoiceNoCheck like '%PMD Recycle%')
-						--begin
-UpdateInvoiceDetailTrackingNumber                                                                                                UPDATE tblInvoiceDetail
-	SET TrackingNumber = @trackingnumber
-	OUTPUT INSERTED.InvoiceDetailID
-	WHERE InvoiceDetailID = @id AND Status <> 1;
-	-- Commit
-    COMMIT TRANSACTION;
-END TRY
-BEGIN CATCH
-	IF @@TRANCOUNT > 0
-        ROLLBACK TRANSACTION
-
-
-UpdateStatusInvoiceToSapAlready                                                                                                  UPDATE tblInvoiceDetail 
-	SET Status = 3 
-	WHERE InvoiceID = @invoiceid
-
-	UPDATE tblInvoiceItemDetail
-	SET Status = 3 
-	WHERE InvoiceDetailID IN (SELECT InvoiceDetailID 
-							  FROM tblInvoiceDetail(NOLOCK)
-							  WHERE InvoiceID = @invoiceid)
-
-
-
-Completion time: 2026-12-16T14:59:18.8939694+07:00
+SELECT inv.InvoiceID, inv.InvoiceNo, inv.VendorCode, inv.CreatedDate,
+       ind.InvoiceDetailID, ind.Material, iid.InvoiceItemDetailID,
+       iid.PlanQuantity, iid.ActualQuantity, iid.Noted, iid.UpdatedDate,
+       CASE
+         WHEN iid.PlanQuantity = 0 AND iid.ActualQuantity > 0       THEN '1/2. Plan=0 nhưng đã nhận'
+         WHEN iid.ActualQuantity > iid.PlanQuantity                 THEN '1. Nhận dư'
+         WHEN iid.ActualQuantity = iid.PlanQuantity AND iid.PlanQuantity > 0 THEN '2/4. Đủ nhưng Status bị đặt lại 0'
+         WHEN iid.ActualQuantity = 0 AND EXISTS (
+              SELECT 1 FROM tblInvoiceDetail d2
+              WHERE d2.InvoiceID = ind.InvoiceID AND d2.Material = ind.Material
+                AND d2.InvoiceDetailID <> ind.InvoiceDetailID AND d2.Status <> 1) THEN '3. Detail trùng'
+         WHEN iid.ActualQuantity > 0                                THEN '1. Nhận thiếu'
+         ELSE 'Chưa nhận gì'
+       END AS NguyenNhan
+FROM tblInvoice inv
+JOIN tblInvoiceDetail ind     ON ind.InvoiceID = inv.InvoiceID AND ind.STATUS <> 1
+JOIN tblInvoiceItemDetail iid ON iid.InvoiceDetailID = ind.InvoiceDetailID AND iid.STATUS = 0
+WHERE inv.STATUS = 0
+  AND inv.InvoiceNo NOT LIKE '%PMD%'
+  AND inv.CreatedDate < DATEADD(MONTH, -2, GETDATE())
+ORDER BY inv.CreatedDate;

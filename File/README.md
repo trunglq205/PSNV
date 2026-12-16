@@ -1,14 +1,3 @@
-SELECT DISTINCT inv.InvoiceID, inv.InvoiceNo, inv.VendorCode, inv.CreatedDate,
-       ind.InvoiceDetailID, ind.Material, ind.Sloc, ind.TotalQuantity,
-       iid.InvoiceItemDetailID, iid.PlanQuantity, iid.ActualQuantity, iid.Status,
-       iid.Noted, iid.UpdatedDate, iid.UpdatedBy,
-       (SELECT COUNT(*) FROM tblReceivingCardDetail rcd
-         WHERE rcd.DAInvoiceItemDetailID = iid.InvoiceItemDetailID) AS SoBoxDaNhan
-FROM tblInvoice inv
-JOIN tblInvoiceDetail ind     ON ind.InvoiceID = inv.InvoiceID AND ind.STATUS <> 1
-JOIN tblInvoiceItemDetail iid ON iid.InvoiceDetailID = ind.InvoiceDetailID AND iid.STATUS = 0
-JOIN tblVendor vd             ON vd.VendorCode = inv.VendorCode AND vd.STATUS <> 1
-WHERE inv.STATUS = 0
-  AND ind.Sloc IN (SELECT Sloc FROM tblTypeFrequency WHERE Category = 'NG')
-  AND NOT EXISTS (SELECT 1 FROM tblMasterSloc m WHERE m.Sloc = ind.Sloc AND m.Address = 'JPT')
-ORDER BY inv.CreatedDate;
+InvoiceID	InvoiceNo	VendorCode	CreatedDate	InvoiceDetailID	Material	Sloc	TotalQuantity	InvoiceItemDetailID	PlanQuantity	ActualQuantity	Status	Noted	UpdatedDate	UpdatedBy	SoBoxDaNhan
+48148	NG MW 16.03	VB013	2026-03-16 12:41:10.553	187434	F060Q-3L11	6197	11	271450	11	1	0	UpdatedBy=2009382	2026-04-07 13:48:59.370	2000110	16
+61116	NG QC 02/11/2026	VE108	2026-11-02 07:10:43.210	244401	H30026P01AP	6197	360	348763	360	1200	0	AutoMatchInv_2005731	2026-11-02 17:25:51.050	2009109	1

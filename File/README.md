@@ -1,28 +1,11 @@
-select * from tblInvoice where InvoiceNo like '%2500000033%' and VendorCode = 'VF003'
+-- 1. SP / trigger nào cập nhật TotalQuantity của tblInvoiceDetail
+SELECT OBJECT_NAME(object_id) AS ObjName
+FROM sys.sql_modules
+WHERE definition LIKE '%tblInvoiceDetail%' AND definition LIKE '%TotalQuantity%';
 
-select * from tblInvoiceDetail where InvoiceID = '34584'
+-- 2. SP thêm item có ghi PlanQuantity = 0 như nhánh insert detail không
+EXEC sp_helptext 'INVOICE_DETAIL_ITEM_Add';
 
-select * from tblInvoiceItemDetail where InvoiceDetailID in (113563,113564)
-
-
-InvoiceID            InvoiceNo                                          LotNo                InvoiceDate VendorCode                                         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy
--------------------- -------------------------------------------------- -------------------- ----------- -------------------------------------------------- ------ ----------------------- ---------- ----------------------- ----------
-34584                2500000033                                                              2025-06-10  VF003                                              0      2025-05-07 06:11:33.730 2009109    2025-06-10 05:57:57.253 2010771
-
-InvoiceDetailID      InvoiceID            DeliveryDate Plant      Material                                           TotalQuantity          Unit                 TrackingNumber                                     TrackingNumberUpdatedBy TrackingNumberUpdatedDate Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  Sloc
--------------------- -------------------- ------------ ---------- -------------------------------------------------- ---------------------- -------------------- -------------------------------------------------- ----------------------- ------------------------- ------ ----------------------- ---------- ----------------------- ---------- ----------
-113563               34584                2025-05-09   VR01       H0J138500007                                       -30000                 PC                   TGHU5307039                                        2010771                 2025-06-10 07:21:52.603   0      2025-05-07 06:11:33.743 2009109    2025-12-22 14:04:18.163 2010771    1210
-113564               34584                2025-05-09   VR01       H0J138500010                                       -30000                 PC                   TGHU5307039                                        2010771                 2025-06-10 07:21:52.603   0      2025-05-07 06:11:33.827 2009109    2025-12-22 14:04:18.163 2010771    1210
-
-InvoiceItemDetailID  InvoiceDetailID      InvoiceItem PONo                           POItem     PlanQuantity           ActualQuantity         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  NOTED                                              DATENOTED
--------------------- -------------------- ----------- ------------------------------ ---------- ---------------------- ---------------------- ------ ----------------------- ---------- ----------------------- ---------- -------------------------------------------------- -----------------------
-170722               113563               000009      4500297918                     00012      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
-170723               113563               000005      4500297918                     00008      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
-170724               113563               000010      4500297918                     00013      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
-170725               113563               000008      4500297918                     00011      0                      9000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
-170726               113563               000007      4500297918                     00010      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
-170727               113563               000006      4500297918                     00009      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
-170728               113564               000025      4500298247                     00012      0                      5000                   0      2025-05-07 06:11:33.850 2009109    2025-06-10 05:57:57.337 2010771    thishere8                                          2025-05-07 09:41:18.947
-
-
-Completion time: 2026-12-16T14:53:11.9609752+07:00
+-- 3. Hàng thực tế đã nhận vào invoice này
+SELECT ReceivingCardID, Material, TotalQuantity, CurrentQuantity, Status, CreatedDate, CreatedBy
+FROM tblReceivingCard WHERE DAInvId = 34584 ORDER BY CreatedDate;

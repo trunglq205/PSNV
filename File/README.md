@@ -1,13 +1,16 @@
-SELECT DISTINCT inv.InvoiceID, inv.InvoiceNo, inv.VendorCode, inv.CreatedDate,
-       ind.InvoiceDetailID, ind.Material, ind.Sloc,
-       iid.InvoiceItemDetailID, iid.PlanQuantity, iid.ActualQuantity, iid.Noted, iid.UpdatedDate
-FROM tblInvoice inv
-JOIN tblInvoiceDetail ind     ON ind.InvoiceID = inv.InvoiceID AND ind.STATUS <> 1
-JOIN tblInvoiceItemDetail iid ON iid.InvoiceDetailID = ind.InvoiceDetailID AND iid.STATUS = 0
-JOIN tblVendor vd             ON vd.VendorCode = inv.VendorCode AND vd.STATUS <> 1
-WHERE inv.STATUS = 0
-  AND inv.InvoiceNo NOT LIKE '%PMD%'
-  AND ind.Sloc NOT IN (SELECT Sloc FROM tblTypeFrequency WHERE Category = 'NG')
-  AND NOT EXISTS (SELECT 1 FROM tblMasterSloc m WHERE m.Sloc = ind.Sloc AND m.Address = 'JPT')
-  AND inv.CreatedDate < '2026-01-01'
-ORDER BY inv.CreatedDate;
+InvoiceID            InvoiceNo                                          LotNo                InvoiceDate VendorCode                                         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy
+-------------------- -------------------------------------------------- -------------------- ----------- -------------------------------------------------- ------ ----------------------- ---------- ----------------------- ----------
+58649                2600000042                                                              2026-09-18  VF118                                              0      2026-09-14 06:25:30.447 2009109    2026-09-18 08:32:24.930 2009109
+
+InvoiceDetailID      InvoiceID            DeliveryDate Plant      Material                                           TotalQuantity          Unit                 TrackingNumber                                     TrackingNumberUpdatedBy TrackingNumberUpdatedDate Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  Sloc
+-------------------- -------------------- ------------ ---------- -------------------------------------------------- ---------------------- -------------------- -------------------------------------------------- ----------------------- ------------------------- ------ ----------------------- ---------- ----------------------- ---------- ----------
+233749               58649                2026-09-11   VR01       L5EDDYY00805                                       2016                   PC                   29LD-05814                                         2009109                 2026-09-18 16:56:42.287   0      2026-09-14 06:25:30.463 2009109    2026-09-18 16:56:42.287 NULL       1150
+234076               58649                2026-09-18   VR01       L5EDDYY00805                                       -2016                  PC                   29LD-05814                                         2009109                 2026-09-18 16:56:42.287   0      2026-09-16 08:40:26.890 2009109    2026-12-16 15:11:44.853 2002255    1150
+
+InvoiceItemDetailID  InvoiceDetailID      InvoiceItem PONo                           POItem     PlanQuantity           ActualQuantity         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  NOTED                                              DATENOTED
+-------------------- -------------------- ----------- ------------------------------ ---------- ---------------------- ---------------------- ------ ----------------------- ---------- ----------------------- ---------- -------------------------------------------------- -----------------------
+333581               233749               000002      4500317653                     00002      2016                   2016                   3      2026-09-14 06:25:30.487 2009109    2026-09-18 18:14:15.873 2003815    AutoMatchInv_2003815                               2026-09-18 18:14:15.873
+333953               234076               000002      4500317653                     00002      2016                   0                      1      2026-09-16 08:40:26.923 2009109    2026-12-16 15:11:44.853 2002255    NULL                                               NULL
+
+
+Completion time: 2026-12-16T15:55:12.1173801+07:00

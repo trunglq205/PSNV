@@ -1,102 +1,28 @@
-  
--- Created: 8/12/2023  
--- Author: tu.nguyenthe  
-CREATE PROCEDURE [dbo].[INVOICE_DETAIL_Add]   
-     @UserId NVARCHAR(10)  
- ,@InvoiceDetail NVARCHAR(MAX)  
- ,@InvoiceID bigint  
-AS  
-BEGIN TRY  
- BEGIN TRANSACTION;  
- DECLARE @InsertedID TABLE (InvoiceDetailID BIGINT);  
- MERGE INTO [dbo].[tblInvoiceDetail] AS target  
- USING (  
-  SELECT   
-       jsonValues.DeliveryDate  
-   ,jsonValues.Plant  
-   ,jsonValues.Material  
-   ,jsonValues.TotalQuantity  
-   ,jsonValues.Sloc  
-   ,jsonValues.Unit  
-  FROM OPENJSON(@InvoiceDetail) WITH (  
-    DeliveryDate DATE '$.DeliveryDate'  
-   ,Plant NVARCHAR(10) '$.Plant'  
-   ,Material NVARCHAR(50) '$.Material'  
-   ,TotalQuantity FLOAT '$.TotalQuantity'  
-   ,Sloc NVARCHAR(10) '$.Sloc'  
-   ,Unit NVARCHAR(20) '$.Unit'  
-    ) AS jsonValues  
-  ) AS source  
-  ON  target.DeliveryDate = source.DeliveryDate AND  
-  target.Plant = source.Plant  
-   AND target.Sloc = source.Sloc   
-   AND target.Material = source.Material  
-   AND target.InvoiceID = @InvoiceID  
- WHEN MATCHED  
-  THEN  
-   UPDATE  
-   SET target.UpdatedDate = GETDATE()  
-    ,target.UpdatedBy = @UserId  
-    ,target.Unit = source.Unit  
-    ,target.TotalQuantity = source.TotalQuantity  
- WHEN NOT MATCHED  
-  THEN  
-   INSERT (  
-    DeliveryDate  
-   ,InvoiceID  
-   ,Plant  
-   ,Material  
-   ,TotalQuantity  
-   ,TrackingNumber  
-   ,TrackingNumberUpdatedDate  
-   ,TrackingNumberUpdatedBy  
-   ,Status  
-   ,CreatedDate  
-   ,CreatedBy  
-   ,UpdatedDate  
-   ,UpdatedBy  
-   ,Sloc  
-   ,Unit  
-    )  
-   VALUES (  
-    source.DeliveryDate  
-    ,@InvoiceID   
-    ,source.Plant  
-    ,source.Material  
-    ,0  
-    ,NULL  
-       ,NULL   
-       ,NULL   
-    ,0  
-    ,GETDATE()  
-    ,@UserId -- Thêm giá trị mong muốn cho CreatedBy  
-    ,NULL  
-    ,NULL  
-    ,source.Sloc  
-    ,source.Unit  
-    )  
- OUTPUT inserted.InvoiceDetailID INTO @InsertedID;  
-  -- Lấy giá trị DAID vào biến đầu ra  
- SELECT (ISNULL((SELECT InvoiceDetailID FROM @InsertedID), 0)) AS ID;  
-    -- Commit  
-    COMMIT TRANSACTION;  
-END TRY  
-  
-BEGIN CATCH  
- IF @@TRANCOUNT > 0  
-  ROLLBACK TRANSACTION  
-  
- DECLARE @ErrorMessage NVARCHAR(4000);  
- DECLARE @ErrorSeverity INT;  
- DECLARE @ErrorState INT;  
-  
- SELECT @ErrorMessage = ERROR_MESSAGE()  
-  ,@ErrorSeverity = ERROR_SEVERITY()  
-  ,@ErrorState = ERROR_STATE();  
-  
- RAISERROR (  
-   @ErrorMessage  
-   ,@ErrorSeverity  
-   ,@ErrorState  
-   );  
-END CATCH;
+select * from tblInvoice where InvoiceNo like '%2500000033%' and VendorCode = 'VF003'
+
+select * from tblInvoiceDetail where InvoiceID = '34584'
+
+select * from tblInvoiceItemDetail where InvoiceDetailID in (113563,113564)
+
+
+InvoiceID            InvoiceNo                                          LotNo                InvoiceDate VendorCode                                         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy
+-------------------- -------------------------------------------------- -------------------- ----------- -------------------------------------------------- ------ ----------------------- ---------- ----------------------- ----------
+34584                2500000033                                                              2025-06-10  VF003                                              0      2025-05-07 06:11:33.730 2009109    2025-06-10 05:57:57.253 2010771
+
+InvoiceDetailID      InvoiceID            DeliveryDate Plant      Material                                           TotalQuantity          Unit                 TrackingNumber                                     TrackingNumberUpdatedBy TrackingNumberUpdatedDate Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  Sloc
+-------------------- -------------------- ------------ ---------- -------------------------------------------------- ---------------------- -------------------- -------------------------------------------------- ----------------------- ------------------------- ------ ----------------------- ---------- ----------------------- ---------- ----------
+113563               34584                2025-05-09   VR01       H0J138500007                                       -30000                 PC                   TGHU5307039                                        2010771                 2025-06-10 07:21:52.603   0      2025-05-07 06:11:33.743 2009109    2025-12-22 14:04:18.163 2010771    1210
+113564               34584                2025-05-09   VR01       H0J138500010                                       -30000                 PC                   TGHU5307039                                        2010771                 2025-06-10 07:21:52.603   0      2025-05-07 06:11:33.827 2009109    2025-12-22 14:04:18.163 2010771    1210
+
+InvoiceItemDetailID  InvoiceDetailID      InvoiceItem PONo                           POItem     PlanQuantity           ActualQuantity         Status CreatedDate             CreatedBy  UpdatedDate             UpdatedBy  NOTED                                              DATENOTED
+-------------------- -------------------- ----------- ------------------------------ ---------- ---------------------- ---------------------- ------ ----------------------- ---------- ----------------------- ---------- -------------------------------------------------- -----------------------
+170722               113563               000009      4500297918                     00012      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
+170723               113563               000005      4500297918                     00008      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
+170724               113563               000010      4500297918                     00013      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
+170725               113563               000008      4500297918                     00011      0                      9000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
+170726               113563               000007      4500297918                     00010      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
+170727               113563               000006      4500297918                     00009      0                      5000                   0      2025-05-07 06:11:33.767 2009109    2025-06-10 05:57:57.290 2010771    thishere8                                          2025-05-07 09:41:18.947
+170728               113564               000025      4500298247                     00012      0                      5000                   0      2025-05-07 06:11:33.850 2009109    2025-06-10 05:57:57.337 2010771    thishere8                                          2025-05-07 09:41:18.947
+
+
+Completion time: 2026-12-16T14:53:11.9609752+07:00

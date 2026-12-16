@@ -1,8 +1,13 @@
-UPDATE tblInvoiceItemDetail
-SET PlanQuantity = ActualQuantity,
-    Status       = 3,
-    UpdatedDate  = GETDATE(),
-    UpdatedBy    = '2015595',
-    Noted        = 'FixINVNoBarcodePDA_20261216',
-    DateNoted    = GETDATE()
-WHERE PlanQuantity = 0 AND ActualQuantity > 0 AND Status = 0;
+SELECT DISTINCT inv.InvoiceID, inv.InvoiceNo, inv.VendorCode, inv.CreatedDate,
+       ind.InvoiceDetailID, ind.Material, ind.Sloc,
+       iid.InvoiceItemDetailID, iid.PlanQuantity, iid.ActualQuantity, iid.Noted, iid.UpdatedDate
+FROM tblInvoice inv
+JOIN tblInvoiceDetail ind     ON ind.InvoiceID = inv.InvoiceID AND ind.STATUS <> 1
+JOIN tblInvoiceItemDetail iid ON iid.InvoiceDetailID = ind.InvoiceDetailID AND iid.STATUS = 0
+JOIN tblVendor vd             ON vd.VendorCode = inv.VendorCode AND vd.STATUS <> 1
+WHERE inv.STATUS = 0
+  AND inv.InvoiceNo NOT LIKE '%PMD%'
+  AND ind.Sloc NOT IN (SELECT Sloc FROM tblTypeFrequency WHERE Category = 'NG')
+  AND NOT EXISTS (SELECT 1 FROM tblMasterSloc m WHERE m.Sloc = ind.Sloc AND m.Address = 'JPT')
+  AND inv.CreatedDate < '2026-01-01'
+ORDER BY inv.CreatedDate;

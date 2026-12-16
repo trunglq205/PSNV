@@ -1,5 +1,7 @@
-SELECT CAST(UpdatedDate AS date) AS Ngay, UpdatedBy, COUNT(*) AS SoItem
-FROM tblInvoiceItemDetail
-WHERE PlanQuantity = 0 AND ActualQuantity > 0 AND Status = 0
-GROUP BY CAST(UpdatedDate AS date), UpdatedBy
-ORDER BY Ngay;
+Ngay	UpdatedBy	SoItem
+2025-06-10	2010771	12
+2025-06-13	2010771	3
+2025-06-24	2010771	1
+2025-07-21	2010771	16
+2025-10-30	2010771	30
+2026-02-03	2010771	1

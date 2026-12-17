@@ -1,19 +1,4 @@
-BEGIN TRAN;
-
-UPDATE tblInvoiceItemDetail
-SET Status      = 3,
-    UpdatedDate = GETDATE(),
-    UpdatedBy   = '2015595',
-    Noted       = 'CloseNGPending_20261216',
-    DateNoted   = GETDATE()
-WHERE InvoiceItemDetailID IN (271450, 348763)
-  AND Status = 0;
-
--- Phải báo đúng 2 row affected
-
--- Kiểm tra màn Select List NG không còn 2 phiếu này
-SELECT iid.InvoiceItemDetailID, iid.PlanQuantity, iid.ActualQuantity, iid.Status
-FROM tblInvoiceItemDetail iid
-WHERE iid.InvoiceItemDetailID IN (271450, 348763);
-
--- COMMIT;   hoặc   ROLLBACK;
+ID	Reason	ReasonText	ConfirmBy	ConfirmDate	UserID	WorkDate
+863	Other	test	admin	2026-12-17 14:07:44.760	2000767	2026-12-17
+864	Other	test	admin	2026-12-17 14:08:37.750	2000767	2026-12-17
+865	Other	test	admin	2026-12-17 14:08:43.117	2000767	2026-12-17

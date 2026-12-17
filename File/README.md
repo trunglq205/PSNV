@@ -1,8 +1,3 @@
-Cats	Đầu SI
-DSC CAMERA	DC
-IMMERSIVE SOUND SYSTEM	IS
-	
-BOX CAMERA	UB
-ODM_PEWVN	PE
-MIYOTTO	MI
-![Uploading image.png…]()
+EXEC sp_helptext 'CHECKEXIST_DP'
+\
+EXEC sp_helptext 'TRANSFERDATASCM'

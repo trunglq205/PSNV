@@ -183,20 +183,28 @@ BEGIN
             ADD CONSTRAINT ck_pii_kind CHECK (kind IN (N''normal'', N''stop'', N''rework''));';
     PRINT N'4b. them CHECK ck_pii_kind (normal | stop | rework)';
 
-    /* Normal thì KHÔNG được mang back_doc_id, và ngược lại stop/rework BẮT BUỘC
-       có. Không có ràng buộc này thì một dòng normal lỡ mang id phiếu sẽ bị
-       đếm vào số dư của phiếu đó, và không ai tìm ra vì sao số lệch. */
-    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
-                   WHERE parent_object_id = OBJECT_ID(N'wms.pallet_id_issues')
-                     AND name = N'ck_pii_doc_theo_kind')
+    /* KHÔNG thêm ràng buộc "stop/rework bắt buộc có back_doc_id".
+       Bản trước của script này có, và nó SAI:
+
+         · Lúc in, tem còn TRẮNG — chưa có box/serial nào. FA nhiều khi chưa
+           thể biết nó sẽ thuộc phiếu nào, nên ràng buộc đó chặn luôn việc in.
+         · Riêng Stop shipment thì phiếu là của OQC; FA không có lý do gì biết
+           ID phiếu.
+         · Và không cần: phiếu được suy từ NỘI DUNG pallet lúc nhận hàng —
+           TNTX tra wms.return_instruction_serials, stop khớp luật phạm vi
+           (xem FaBackRepository.FindDeliverableByPalletAsync). Không câu nghiệp
+           vụ nào đọc cột back_doc_id này cả.
+
+       Cột vẫn giữ (nullable) để khai TUỲ CHỌN khi FA thật sự biết phiếu.
+       Dọn ràng buộc cũ nếu lượt chạy trước đã tạo nó. */
+    IF EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE parent_object_id = OBJECT_ID(N'wms.pallet_id_issues')
+                 AND name = N'ck_pii_doc_theo_kind')
     BEGIN
-        EXEC sp_executesql N'
-            ALTER TABLE wms.pallet_id_issues WITH CHECK
-                ADD CONSTRAINT ck_pii_doc_theo_kind CHECK (
-                    (kind = N''normal''  AND back_doc_id IS NULL)
-                 OR (kind <> N''normal'' AND back_doc_id IS NOT NULL));';
-        PRINT N'4c. them CHECK ck_pii_doc_theo_kind';
+        EXEC sp_executesql N'ALTER TABLE wms.pallet_id_issues DROP CONSTRAINT ck_pii_doc_theo_kind;';
+        PRINT N'4c. da BO CHECK ck_pii_doc_theo_kind (khong can, va chan viec in tem)';
     END
+    ELSE PRINT N'4c. khong co ck_pii_doc_theo_kind — dung nhu mong doi';
 END
 ELSE PRINT N'4. (WhatIf = 1 — chua sua CHECK)';
 

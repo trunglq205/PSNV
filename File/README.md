@@ -1,31 +1,32 @@
 /* ============================================================================
-   ĐẶT CHỖ PALLET ID — sửa wms.fa_pallet_origin                  (đợt 3c)
+   CẤP PHÁT PALLET ID — mở bảng đặt chỗ cho CẢ hàng Normal      (đợt 3c, bổ sung)
    ----------------------------------------------------------------------------
-   Chạy SAU fa_flow_schema_buoc2_6.sql. Chỉ ALTER một bảng, không đụng bảng nào
-   khác, không xoá dữ liệu.
+   Chạy SAU fa_pallet_dat_cho_schema.sql.
 
-   ┌─ VÌ SAO PHẢI SỬA ─────────────────────────────────────────────────────┐
-   │ Màn "Tạo pallet ID" cấp một Pallet ID TRẮNG (12 số); phần mềm khác của │
-   │ FA mới gán box/serial vào, rồi nội dung về SWMS qua Foss. Nghĩa là mã  │
-   │ được cấp TRƯỚC khi dòng wms.pallets tồn tại.                          │
+   ┌─ VÌ SAO LẠI SỬA TIẾP ─────────────────────────────────────────────────┐
+   │ Lượt trước tôi dựng wms.fa_pallet_origin cho Pallet ID trắng của FA và │
+   │ nói "không cần bảng thứ hai". Đúng về nguyên tắc nhưng THIẾU MỘT NHÁNH:│
+   │ màn Web "In Pallet ID" đã cấp mã cho hàng NORMAL từ trước, và nó nhớ   │
+   │ "trang cuối đã in" bằng localStorage của trình duyệt — nên hai người in│
+   │ cùng category + cùng ngày trên hai máy nhận DẢI SỐ CHỒNG NHAU.         │
    │                                                                       │
-   │ Mà GenerateNextLotNoAsync tính số kế tiếp bằng MAX(seq)+1 đọc từ       │
-   │ wms.pallets và KHÔNG lưu gì. Nên nếu không ghi mã đã cấp xuống đâu đó, │
-   │ người thứ hai bấm cấp sẽ nhận ĐÚNG CON SỐ ĐÓ — hai tem trùng nhau, và  │
-   │ không ai biết cho tới khi nội dung đổ về và đụng nhau.                 │
+   │ Với kiểu in 24 tem/trang thì chuyện đó còn mờ. Chuyển sang "in số kế   │
+   │ tiếp" là thành lỗi trực diện: hai người bấm ra đúng một số.            │
+   │                                                                       │
+   │ Nên máy chủ phải giữ sổ số đã cấp, cho CẢ BA loại. Mà bảng đang chặn:  │
+   │ back_doc_id NOT NULL + FK sang fa_back_docs, trong khi pallet Normal   │
+   │ không thuộc phiếu nào.                                                │
    └───────────────────────────────────────────────────────────────────────┘
 
-   KHÔNG tạo bảng thứ hai: "đặt chỗ" và "pallet thuộc phiếu nào" là CÙNG MỘT
-   sự thật ở hai giai đoạn. Một dòng đi suốt vòng đời:
+   BA VIỆC
+     1. Đổi tên  wms.fa_pallet_origin -> wms.pallet_id_issues
+        Tên cũ nói "nguồn gốc pallet của FA"; nay bảng giữ cả mã hàng Normal
+        nên tên đó sai. Đổi luôn tên ràng buộc / chỉ mục cho khỏi nửa vời.
+     2. back_doc_id -> NULL được   (Normal: NULL · stop/rework: id phiếu back)
+     3. CHECK kind thêm 'normal'   (đang chỉ có stop | rework)
 
-       lúc cấp ID   ->  lot_no = '310261221007' · pallet_id = NULL
-       nội dung về  ->  pallet_id = 4821   (điền nốt)
-
-   Trạng thái suy ra, không thêm cột: pallet_id IS NULL = đã cấp mã, chưa có
-   hàng.
-
-   An toàn: chốt _DEV cứng · @WhatIf = 1 mặc định · một transaction · TRY/CATCH.
-   Chạy lại được: mọi bước bọc IF.
+   KHÔNG xoá dữ liệu, không đụng bảng nào khác.
+   Chốt _DEV cứng · @WhatIf = 1 mặc định · một transaction · chạy lại được.
    ========================================================================== */
 
 SET NOCOUNT ON;
@@ -41,19 +42,18 @@ BEGIN
 END
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
-               WHERE s.name = N'wms' AND t.name = N'fa_pallet_origin')
+IF  NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+                WHERE s.name = N'wms' AND t.name = N'fa_pallet_origin')
+AND NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+                WHERE s.name = N'wms' AND t.name = N'pallet_id_issues')
 BEGIN
-    RAISERROR(N'DUNG LAI: chua co wms.fa_pallet_origin. Chay fa_flow_schema_buoc2_6.sql truoc.',
+    RAISERROR(N'DUNG LAI: khong thay ca fa_pallet_origin lan pallet_id_issues. Chay hai script truoc da.',
               16, 1);
     SET NOEXEC ON;
 END
 GO
 
-/* ⚠ CHỈ MỘT CHỖ DUY NHẤT ĐẶT @WhatIf — cố ý. Bản nháp của script này khai
-   @WhatIf ở hai batch, và vì mỗi batch có biến riêng, đặt 0 ở chỗ trên mà quên
-   chỗ dưới là script chạy trơn tru rồi ROLLBACK, không ghi gì, mà nhìn log
-   tưởng đã xong. */
+/* ⚠ CHỈ MỘT CHỖ ĐẶT @WhatIf. */
 DECLARE @WhatIf bit = 1;   /* <<< ĐẶT 0 ĐỂ GHI THẬT */
 
 PRINT N'=== DB: ' + DB_NAME() + N' | WhatIf = ' + CAST(@WhatIf AS nvarchar(1)) + N' ===';
@@ -64,128 +64,153 @@ BEGIN TRANSACTION;
 
 DECLARE @n int;
 
-/* ---- 0. Trước khi sửa ------------------------------------------------- */
-SET @n = (SELECT COUNT(*) FROM wms.fa_pallet_origin);
-PRINT N'--- 0. wms.fa_pallet_origin dang co ' + CAST(@n AS nvarchar(10)) + N' dong ---';
-
-SELECT  c.name AS [cot], TYPE_NAME(c.user_type_id) AS [kieu],
-        CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END AS [null_duoc]
-FROM    sys.columns c
-WHERE   c.object_id = OBJECT_ID(N'wms.fa_pallet_origin')
-ORDER BY c.column_id;
-
-/* ---- 1. Bỏ chỉ mục đang giữ cột pallet_id ----------------------------- */
-/* Phải bỏ TRƯỚC khi ALTER COLUMN: cột nằm trong chỉ mục thì không đổi
-   nullability được (lỗi 5074). Tên chỉ mục tra từ sys.indexes chứ không gõ
-   tay — cùng bài học với lần drop cột back_* dính ix_ri_back_status. */
-IF EXISTS (SELECT 1 FROM sys.indexes
-           WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ux_fapo_pallet')
+/* ---- 1. Đổi tên bảng -------------------------------------------------- */
+IF EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+           WHERE s.name = N'wms' AND t.name = N'fa_pallet_origin')
 BEGIN
-    PRINT N'1. BO chi muc ux_fapo_pallet (se tao lai o buoc 5)';
-    IF @WhatIf = 0 DROP INDEX ux_fapo_pallet ON wms.fa_pallet_origin;
+    SET @n = (SELECT COUNT(*) FROM wms.fa_pallet_origin);
+    PRINT N'1. DOI TEN wms.fa_pallet_origin -> wms.pallet_id_issues ('
+          + CAST(@n AS nvarchar(10)) + N' dong)';
+    IF @WhatIf = 0 EXEC sp_rename N'wms.fa_pallet_origin', N'pallet_id_issues';
 END
-ELSE PRINT N'1. ux_fapo_pallet khong co — bo qua';
+ELSE PRINT N'1. Da ten pallet_id_issues — bo qua';
 
-/* ---- 2. Thêm cột lot_no ----------------------------------------------- */
-/* char(12) khớp đúng kiểu wms.pallets.pallet_id, để so sánh không phải ép
-   kiểu và chỉ mục dùng được. */
-IF NOT EXISTS (SELECT 1 FROM sys.columns
-               WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'lot_no')
-BEGIN
-    PRINT N'2. THEM cot lot_no char(12) NULL';
-    IF @WhatIf = 0
-        EXEC sp_executesql N'ALTER TABLE wms.fa_pallet_origin ADD lot_no char(12) NULL;';
-END
-ELSE PRINT N'2. lot_no da co — bo qua';
-
-/* ---- 3. Điền lot_no cho dòng cũ --------------------------------------- */
-/* Dòng đã có pallet_id thì lấy mã từ chính pallet. Bọc sp_executesql vì ở lần
-   chạy đầu, cột lot_no chưa tồn tại lúc batch này biên dịch. */
+/* ---- 2. Đổi tên ràng buộc + chỉ mục ----------------------------------- */
+/* Giữ tiền tố fapo_ sau khi bảng đã đổi tên là đúng kiểu nửa vời mà tôi vẫn
+   chê. Đổi nốt. sp_rename cho index phải truyền 'schema.bang.ten_index'. */
 IF @WhatIf = 0
-   AND EXISTS (SELECT 1 FROM sys.columns
-               WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'lot_no')
 BEGIN
+    DECLARE @old sysname, @new sysname, @kind nvarchar(20);
+    DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
+        SELECT v.o, v.n, v.k FROM (VALUES
+            (N'pk_fa_pallet_origin', N'pk_pallet_id_issues',  N'OBJECT'),
+            (N'fk_fapo_doc',         N'fk_pii_back_doc',      N'OBJECT'),
+            (N'ck_fapo_kind',        N'ck_pii_kind',          N'OBJECT'),
+            (N'df_fapo_del',         N'df_pii_del',           N'OBJECT'),
+            (N'df_fapo_at',          N'df_pii_at',            N'OBJECT'),
+            (N'ux_fapo_lot_no',      N'ux_pii_lot_no',        N'INDEX'),
+            (N'ux_fapo_pallet',      N'ux_pii_pallet',        N'INDEX'),
+            (N'ix_fapo_doc_round',   N'ix_pii_doc_round',     N'INDEX'),
+            (N'ix_fapo_cho_hang',    N'ix_pii_cho_hang',      N'INDEX')
+        ) v(o, n, k);
+    OPEN cur; FETCH NEXT FROM cur INTO @old, @new, @kind;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        IF @kind = N'INDEX'
+        BEGIN
+            IF EXISTS (SELECT 1 FROM sys.indexes
+                       WHERE object_id = OBJECT_ID(N'wms.pallet_id_issues') AND name = @old)
+            BEGIN
+                DECLARE @p nvarchar(400) = N'wms.pallet_id_issues.' + @old;
+                EXEC sp_rename @p, @new, N'INDEX';
+                PRINT N'   index  ' + @old + N' -> ' + @new;
+            END
+        END
+        ELSE IF EXISTS (SELECT 1 FROM sys.objects WHERE name = @old)
+        BEGIN
+            EXEC sp_rename @old, @new;
+            PRINT N'   object ' + @old + N' -> ' + @new;
+        END
+        FETCH NEXT FROM cur INTO @old, @new, @kind;
+    END
+    CLOSE cur; DEALLOCATE cur;
+END
+ELSE PRINT N'2. (WhatIf = 1 — chua doi ten rang buoc/chi muc)';
+
+/* ---- 3. back_doc_id -> NULL được -------------------------------------- */
+/* Cột nằm trong chỉ mục ix_pii_doc_round nên phải bỏ chỉ mục trước (lỗi 5074),
+   rồi tạo lại — cùng bài học với ux_fapo_pallet lượt trước. */
+IF @WhatIf = 0
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.indexes
+               WHERE object_id = OBJECT_ID(N'wms.pallet_id_issues') AND name = N'ix_pii_doc_round')
+    BEGIN
+        DROP INDEX ix_pii_doc_round ON wms.pallet_id_issues;
+        PRINT N'3a. bo tam ix_pii_doc_round';
+    END
+
+    EXEC sp_executesql N'ALTER TABLE wms.pallet_id_issues ALTER COLUMN back_doc_id bigint NULL;';
+    PRINT N'3b. back_doc_id -> NULL duoc';
+
+    /* Tạo lại, nay lọc thêm back_doc_id IS NOT NULL: mã hàng Normal mang NULL
+       và không có lý do gì nằm trong chỉ mục tra theo phiếu. */
     EXEC sp_executesql N'
-        UPDATE o
-        SET    o.lot_no = p.pallet_id
-        FROM   wms.fa_pallet_origin o
-        JOIN   wms.pallets p ON p.id = o.pallet_id
-        WHERE  o.lot_no IS NULL;';
-    PRINT N'3. Dien lot_no cho ' + CAST(@@ROWCOUNT AS nvarchar(10)) + N' dong cu';
-
-    /* Dòng nào không điền được thì là rác — không có pallet tương ứng. Xoá,
-       vì dòng đặt chỗ không có mã là vô nghĩa và sẽ chặn bước ALTER NOT NULL. */
-    EXEC sp_executesql N'DELETE FROM wms.fa_pallet_origin WHERE lot_no IS NULL;';
-    IF @@ROWCOUNT > 0
-        PRINT N'   (xoa ' + CAST(@@ROWCOUNT AS nvarchar(10)) + N' dong mo coi khong tra duoc ma)';
+        CREATE INDEX ix_pii_doc_round ON wms.pallet_id_issues (back_doc_id, round)
+            WHERE back_doc_id IS NOT NULL AND is_deleted = 0;';
+    PRINT N'3c. tao lai ix_pii_doc_round (them loc back_doc_id IS NOT NULL)';
 END
-ELSE PRINT N'3. (WhatIf = 1 — chua dien)';
+ELSE PRINT N'3. (WhatIf = 1 — chua noi back_doc_id)';
 
-/* ---- 4. Siết lot_no thành NOT NULL, nới pallet_id thành NULL ---------- */
+/* ---- 4. CHECK kind thêm 'normal' -------------------------------------- */
+/* Tên CHECK do SQL Server tự sinh nếu lượt trước đặt khác, nên tra từ
+   sys.check_constraints theo CỘT chứ không đoán tên. */
 IF @WhatIf = 0
 BEGIN
-    EXEC sp_executesql N'ALTER TABLE wms.fa_pallet_origin ALTER COLUMN lot_no char(12) NOT NULL;';
-    PRINT N'4a. lot_no -> NOT NULL';
+    DECLARE @ck sysname = (
+        SELECT TOP 1 cc.name
+        FROM   sys.check_constraints cc
+        JOIN   sys.columns c ON c.object_id = cc.parent_object_id
+                            AND c.column_id = cc.parent_column_id
+        WHERE  cc.parent_object_id = OBJECT_ID(N'wms.pallet_id_issues')
+          AND  c.name = N'kind');
 
-    /* pallet_id nới ra NULL: lúc cấp mã thì pallet chưa tồn tại. */
-    ALTER TABLE wms.fa_pallet_origin ALTER COLUMN pallet_id bigint NULL;
-    PRINT N'4b. pallet_id -> NULL duoc';
-END
-ELSE PRINT N'4. (WhatIf = 1 — chua ALTER COLUMN)';
+    IF @ck IS NOT NULL
+    BEGIN
+        /* Tham số đầu của sp_executesql phải là BIẾN hoặc HẰNG, không nhận biểu
+           thức nối chuỗi — gán ra biến trước. QUOTENAME để tên ràng buộc lạ
+           cũng không vỡ câu. */
+        DECLARE @sqlDropCk nvarchar(400) =
+            N'ALTER TABLE wms.pallet_id_issues DROP CONSTRAINT ' + QUOTENAME(@ck) + N';';
+        EXEC sp_executesql @sqlDropCk;
+        PRINT N'4a. bo CHECK cu: ' + @ck;
+    END
 
-/* ---- 5. Chỉ mục ------------------------------------------------------- */
-IF @WhatIf = 0
-BEGIN
-    /* ux_fapo_lot_no — ĐÂY LÀ CHỐT CHẶN SỐ TRÙNG. Không có nó thì cả script
-       này vô nghĩa: hai người bấm cấp cùng lúc vẫn ghi được hai dòng cùng mã. */
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes
-                   WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ux_fapo_lot_no')
+    EXEC sp_executesql N'
+        ALTER TABLE wms.pallet_id_issues WITH CHECK
+            ADD CONSTRAINT ck_pii_kind CHECK (kind IN (N''normal'', N''stop'', N''rework''));';
+    PRINT N'4b. them CHECK ck_pii_kind (normal | stop | rework)';
+
+    /* Normal thì KHÔNG được mang back_doc_id, và ngược lại stop/rework BẮT BUỘC
+       có. Không có ràng buộc này thì một dòng normal lỡ mang id phiếu sẽ bị
+       đếm vào số dư của phiếu đó, và không ai tìm ra vì sao số lệch. */
+    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+                   WHERE parent_object_id = OBJECT_ID(N'wms.pallet_id_issues')
+                     AND name = N'ck_pii_doc_theo_kind')
     BEGIN
         EXEC sp_executesql N'
-            CREATE UNIQUE INDEX ux_fapo_lot_no ON wms.fa_pallet_origin (lot_no)
-                WHERE is_deleted = 0;';
-        PRINT N'5a. TAO ux_fapo_lot_no (unique, loc is_deleted = 0)';
-    END
-
-    /* Tạo lại ux_fapo_pallet, nay phải lọc thêm pallet_id IS NOT NULL: nhiều
-       dòng đặt chỗ cùng mang pallet_id NULL là chuyện bình thường, chỉ mục
-       unique không lọc sẽ chặn oan dòng thứ hai. */
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes
-                   WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ux_fapo_pallet')
-    BEGIN
-        CREATE UNIQUE INDEX ux_fapo_pallet ON wms.fa_pallet_origin (pallet_id)
-            WHERE pallet_id IS NOT NULL AND is_deleted = 0;
-        PRINT N'5b. TAO LAI ux_fapo_pallet (them loc pallet_id IS NOT NULL)';
-    END
-
-    /* Tra "mã này đã đặt chỗ chưa" lúc nội dung về từ Foss. */
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes
-                   WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ix_fapo_cho_hang')
-    BEGIN
-        EXEC sp_executesql N'
-            CREATE INDEX ix_fapo_cho_hang ON wms.fa_pallet_origin (lot_no)
-                INCLUDE (back_doc_id, kind)
-                WHERE pallet_id IS NULL AND is_deleted = 0;';
-        PRINT N'5c. TAO ix_fapo_cho_hang (ma da cap, chua co hang)';
+            ALTER TABLE wms.pallet_id_issues WITH CHECK
+                ADD CONSTRAINT ck_pii_doc_theo_kind CHECK (
+                    (kind = N''normal''  AND back_doc_id IS NULL)
+                 OR (kind <> N''normal'' AND back_doc_id IS NOT NULL));';
+        PRINT N'4c. them CHECK ck_pii_doc_theo_kind';
     END
 END
-ELSE PRINT N'5. (WhatIf = 1 — chua tao chi muc)';
+ELSE PRINT N'4. (WhatIf = 1 — chua sua CHECK)';
 
-/* ---- 6. Kiểm lại ------------------------------------------------------ */
+/* ---- 5. Kiểm lại ------------------------------------------------------ */
 PRINT N'';
-PRINT N'--- 6. Sau khi sua ---';
-SELECT  c.name AS [cot], TYPE_NAME(c.user_type_id) AS [kieu],
-        CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END AS [null_duoc]
-FROM    sys.columns c
-WHERE   c.object_id = OBJECT_ID(N'wms.fa_pallet_origin')
-ORDER BY c.column_id;
+PRINT N'--- 5. Sau khi sua ---';
+IF EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+           WHERE s.name = N'wms' AND t.name = N'pallet_id_issues')
+BEGIN
+    SELECT  c.name AS [cot], TYPE_NAME(c.user_type_id) AS [kieu],
+            CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END AS [null_duoc]
+    FROM    sys.columns c
+    WHERE   c.object_id = OBJECT_ID(N'wms.pallet_id_issues')
+    ORDER BY c.column_id;
 
-SELECT  i.name AS [chi_muc],
-        CASE WHEN i.is_unique = 1 THEN N'UNIQUE' ELSE N'' END AS [unique_khong],
-        ISNULL(i.filter_definition, N'(khong loc)') AS [dieu_kien_loc]
-FROM    sys.indexes i
-WHERE   i.object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND i.type > 0
-ORDER BY i.name;
+    SELECT  i.name AS [chi_muc],
+            CASE WHEN i.is_unique = 1 THEN N'UNIQUE' ELSE N'' END AS [unique_khong],
+            ISNULL(i.filter_definition, N'(khong loc)') AS [dieu_kien_loc]
+    FROM    sys.indexes i
+    WHERE   i.object_id = OBJECT_ID(N'wms.pallet_id_issues') AND i.type > 0
+    ORDER BY i.name;
+
+    SELECT  cc.name AS [check_rang_buoc], cc.definition AS [dieu_kien]
+    FROM    sys.check_constraints cc
+    WHERE   cc.parent_object_id = OBJECT_ID(N'wms.pallet_id_issues')
+    ORDER BY cc.name;
+END
 
 IF @WhatIf = 0
 BEGIN

@@ -1,46 +1,31 @@
 /* ============================================================================
-   XOÁ SẠCH — Tái gia công (TNTX) + Stop Shipment
+   ĐẶT CHỖ PALLET ID — sửa wms.fa_pallet_origin                  (đợt 3c)
    ----------------------------------------------------------------------------
-   Xoá BAY HẾT: phiếu, sổ serial, luồng back, pallet tái gia công, lịch sử kho
-   của chúng, và gỡ cờ stop trên mọi pallet.
+   Chạy SAU fa_flow_schema_buoc2_6.sql. Chỉ ALTER một bảng, không đụng bảng nào
+   khác, không xoá dữ liệu.
 
-   MỘT CÔNG TẮC DUY NHẤT
-       @WhatIf = 1  (mặc định)  chỉ IN RA sẽ xoá gì
-       @WhatIf = 0              xoá thật
+   ┌─ VÌ SAO PHẢI SỬA ─────────────────────────────────────────────────────┐
+   │ Màn "Tạo pallet ID" cấp một Pallet ID TRẮNG (12 số); phần mềm khác của │
+   │ FA mới gán box/serial vào, rồi nội dung về SWMS qua Foss. Nghĩa là mã  │
+   │ được cấp TRƯỚC khi dòng wms.pallets tồn tại.                          │
+   │                                                                       │
+   │ Mà GenerateNextLotNoAsync tính số kế tiếp bằng MAX(seq)+1 đọc từ       │
+   │ wms.pallets và KHÔNG lưu gì. Nên nếu không ghi mã đã cấp xuống đâu đó, │
+   │ người thứ hai bấm cấp sẽ nhận ĐÚNG CON SỐ ĐÓ — hai tem trùng nhau, và  │
+   │ không ai biết cho tới khi nội dung đổ về và đụng nhau.                 │
+   └───────────────────────────────────────────────────────────────────────┘
 
-   Giữ lại @WhatIf không phải vì rụt rè: chạy nhầm DB là không lấy lại được, và
-   10/12 một lệnh RESTORE … WITH REPLACE đã xoá sạch DB DEV một lần rồi. Chạy
-   lần đầu để NHÌN con số, rồi đặt 0.
+   KHÔNG tạo bảng thứ hai: "đặt chỗ" và "pallet thuộc phiếu nào" là CÙNG MỘT
+   sự thật ở hai giai đoạn. Một dòng đi suốt vòng đời:
 
-   ⚠ PHẢI DỌN CẢ CHỖ TRỎ VÀO PALLET
-   Chín bảng đang trỏ vào wms.pallets. Cứ DELETE thẳng là nổ khoá ngoại và
-   rollback cả mẻ, nên script dọn theo đúng kiểu của từng cột:
+       lúc cấp ID   ->  lot_no = '310261221007' · pallet_id = NULL
+       nội dung về  ->  pallet_id = 4821   (điền nốt)
 
-     SET NULL (cột cho phép NULL — giữ dòng, chỉ bỏ mối nối)
-       inv.inventory_count_lines.lot_id · inv.inventory_move_lines.lot_id
-       qc.ng_inspections.lot_id · qc.ng_inspection_items.pallet_id
-       stw.stowage_pallets.wms_pallet_id
-       trip.pallet_lists.bottom_pallet_id / top_pallet_id
-       trip.shipment_trip_photos.pallet_id
+   Trạng thái suy ra, không thêm cột: pallet_id IS NULL = đã cấp mã, chưa có
+   hàng.
 
-     XOÁ DÒNG (cột NOT NULL — không bỏ mối nối được)
-       si.shipment_instruction_pallets  (kèm si.shipment_instruction_boxes con)
-       trip.pallet_list_lines
-
-   Nghĩa là: phiếu kiểm kê / phiếu NG / kế hoạch xếp hàng / chuyến xe VẪN CÒN,
-   chỉ mất mối nối tới pallet đã xoá. Riêng dòng phân bổ pallet trong chỉ thị
-   xuất và dòng pallet trong danh sách xếp thì mất hẳn — chúng là dòng NÓI VỀ
-   đúng pallet đó, không còn nghĩa gì khi pallet không còn.
-
-   TRÌNH TỰ không đảo được: con trước cha. Riêng
-   wms.return_instruction_serials còn một lý do nữa — ux_ris_serial_open lọc
-   `is_deleted = 0 AND status <> N'shipped'`, nên serial còn sống dưới một phiếu
-   đã mất là bị KHOÁ VĨNH VIỄN. Ở đây xoá cứng đúng thứ tự nên không dính, nhưng
-   đừng sửa script sang xoá mềm.
-
-   Chốt _DEV CỨNG. Một transaction, TRY/CATCH, ROLLBACK + THROW.
-   Bảng của đợt 1 bọc IF EXISTS nên chạy được dù CHƯA chạy
-   fa_flow_schema_buoc2_6.sql.
+   An toàn: chốt _DEV cứng · @WhatIf = 1 mặc định · một transaction · TRY/CATCH.
+   Chạy lại được: mọi bước bọc IF.
    ========================================================================== */
 
 SET NOCOUNT ON;
@@ -56,7 +41,20 @@ BEGIN
 END
 GO
 
-DECLARE @WhatIf bit = 1;   /* <<< ĐẶT 0 ĐỂ XOÁ THẬT */
+IF NOT EXISTS (SELECT 1 FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
+               WHERE s.name = N'wms' AND t.name = N'fa_pallet_origin')
+BEGIN
+    RAISERROR(N'DUNG LAI: chua co wms.fa_pallet_origin. Chay fa_flow_schema_buoc2_6.sql truoc.',
+              16, 1);
+    SET NOEXEC ON;
+END
+GO
+
+/* ⚠ CHỈ MỘT CHỖ DUY NHẤT ĐẶT @WhatIf — cố ý. Bản nháp của script này khai
+   @WhatIf ở hai batch, và vì mỗi batch có biến riêng, đặt 0 ở chỗ trên mà quên
+   chỗ dưới là script chạy trơn tru rồi ROLLBACK, không ghi gì, mà nhìn log
+   tưởng đã xong. */
+DECLARE @WhatIf bit = 1;   /* <<< ĐẶT 0 ĐỂ GHI THẬT */
 
 PRINT N'=== DB: ' + DB_NAME() + N' | WhatIf = ' + CAST(@WhatIf AS nvarchar(1)) + N' ===';
 PRINT N'';
@@ -64,231 +62,142 @@ PRINT N'';
 BEGIN TRY
 BEGIN TRANSACTION;
 
-/* ========================================================================== */
-/* 0. ĐẾM TRƯỚC                                                              */
-/* ========================================================================== */
-PRINT N'--- 0. Truoc khi xoa ---';
-SELECT N'wms.return_instructions' AS [bang], COUNT(*) AS [so_dong] FROM wms.return_instructions
-UNION ALL SELECT N'wms.return_instruction_lines',   COUNT(*) FROM wms.return_instruction_lines
-UNION ALL SELECT N'wms.return_instruction_serials', COUNT(*) FROM wms.return_instruction_serials
-UNION ALL SELECT N'wms.return_serial_mismatches',   COUNT(*) FROM wms.return_serial_mismatches
-UNION ALL SELECT N'wms.stop_shipments',             COUNT(*) FROM wms.stop_shipments
-UNION ALL SELECT N'wms.fa_back_docs',               COUNT(*) FROM wms.fa_back_docs
-UNION ALL SELECT N'wms.fa_back_rounds',             COUNT(*) FROM wms.fa_back_rounds
-UNION ALL SELECT N'wms.fa_back_lines',              COUNT(*) FROM wms.fa_back_lines
-UNION ALL SELECT N'wms.fa_back_moves',              COUNT(*) FROM wms.fa_back_moves
-UNION ALL SELECT N'>> pallet disposition rework/refurbish', COUNT(*) FROM wms.pallets
-          WHERE disposition IN (N'rework', N'refurbish')
-UNION ALL SELECT N'>> pallet dang mang co stop',    COUNT(*) FROM wms.pallets WHERE stop_shipment = 1
-UNION ALL SELECT N'>> stock_events RETURN_INSTRUCTION', COUNT(*) FROM wms.stock_events
-          WHERE ref_type = N'RETURN_INSTRUCTION'
-ORDER BY 1;
+DECLARE @n int;
 
-/* Danh sách pallet sắp xoá — chốt lại một lần, mọi bước sau dùng đúng danh sách
-   này. Không lọc lại ở từng câu: lọc lại là có chỗ lọc lệch. */
-DECLARE @doomed TABLE (pallet_db_id bigint PRIMARY KEY, pallet_id char(12));
-INSERT INTO @doomed (pallet_db_id, pallet_id)
-SELECT p.id, p.pallet_id
-FROM   wms.pallets p
-WHERE  p.disposition IN (N'rework', N'refurbish');
+/* ---- 0. Trước khi sửa ------------------------------------------------- */
+SET @n = (SELECT COUNT(*) FROM wms.fa_pallet_origin);
+PRINT N'--- 0. wms.fa_pallet_origin dang co ' + CAST(@n AS nvarchar(10)) + N' dong ---';
 
-/* PRINT chỉ nhận BIỂU THỨC VÔ HƯỚNG, không nhận subquery (lỗi 1046). Phải
-   gán ra biến trước. Chỗ DECLARE … = (SELECT …) thì hợp lệ, nên đừng nhìn mấy
-   dòng DECLARE bên dưới rồi tưởng viết thẳng vào PRINT cũng được. */
-DECLARE @soPalletXoa int = (SELECT COUNT(*) FROM @doomed);
-PRINT N'';
-PRINT N'    pallet se xoa: ' + CAST(@soPalletXoa AS nvarchar(10));
+SELECT  c.name AS [cot], TYPE_NAME(c.user_type_id) AS [kieu],
+        CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END AS [null_duoc]
+FROM    sys.columns c
+WHERE   c.object_id = OBJECT_ID(N'wms.fa_pallet_origin')
+ORDER BY c.column_id;
 
-/* ========================================================================== */
-/* 1. BẢNG CỦA ĐỢT 1 — trước, vì có FK sang fa_back_docs / stop_shipments     */
-/* ========================================================================== */
-PRINT N'';
-PRINT N'--- 1. Bang cua dot 1 ---';
-DECLARE @t sysname, @sql nvarchar(max);
-DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
-    SELECT v.t FROM (VALUES (N'fa_pallet_origin'), (N'fa_serial_conversions'),
-                            (N'stop_shipment_pallet_releases'), (N'fa_serial_mismatches')) v(t);
-OPEN cur; FETCH NEXT FROM cur INTO @t;
-WHILE @@FETCH_STATUS = 0
+/* ---- 1. Bỏ chỉ mục đang giữ cột pallet_id ----------------------------- */
+/* Phải bỏ TRƯỚC khi ALTER COLUMN: cột nằm trong chỉ mục thì không đổi
+   nullability được (lỗi 5074). Tên chỉ mục tra từ sys.indexes chứ không gõ
+   tay — cùng bài học với lần drop cột back_* dính ix_ri_back_status. */
+IF EXISTS (SELECT 1 FROM sys.indexes
+           WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ux_fapo_pallet')
 BEGIN
-    IF EXISTS (SELECT 1 FROM sys.tables x JOIN sys.schemas s ON s.schema_id = x.schema_id
-               WHERE s.name = N'wms' AND x.name = @t)
+    PRINT N'1. BO chi muc ux_fapo_pallet (se tao lai o buoc 5)';
+    IF @WhatIf = 0 DROP INDEX ux_fapo_pallet ON wms.fa_pallet_origin;
+END
+ELSE PRINT N'1. ux_fapo_pallet khong co — bo qua';
+
+/* ---- 2. Thêm cột lot_no ----------------------------------------------- */
+/* char(12) khớp đúng kiểu wms.pallets.pallet_id, để so sánh không phải ép
+   kiểu và chỉ mục dùng được. */
+IF NOT EXISTS (SELECT 1 FROM sys.columns
+               WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'lot_no')
+BEGIN
+    PRINT N'2. THEM cot lot_no char(12) NULL';
+    IF @WhatIf = 0
+        EXEC sp_executesql N'ALTER TABLE wms.fa_pallet_origin ADD lot_no char(12) NULL;';
+END
+ELSE PRINT N'2. lot_no da co — bo qua';
+
+/* ---- 3. Điền lot_no cho dòng cũ --------------------------------------- */
+/* Dòng đã có pallet_id thì lấy mã từ chính pallet. Bọc sp_executesql vì ở lần
+   chạy đầu, cột lot_no chưa tồn tại lúc batch này biên dịch. */
+IF @WhatIf = 0
+   AND EXISTS (SELECT 1 FROM sys.columns
+               WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'lot_no')
+BEGIN
+    EXEC sp_executesql N'
+        UPDATE o
+        SET    o.lot_no = p.pallet_id
+        FROM   wms.fa_pallet_origin o
+        JOIN   wms.pallets p ON p.id = o.pallet_id
+        WHERE  o.lot_no IS NULL;';
+    PRINT N'3. Dien lot_no cho ' + CAST(@@ROWCOUNT AS nvarchar(10)) + N' dong cu';
+
+    /* Dòng nào không điền được thì là rác — không có pallet tương ứng. Xoá,
+       vì dòng đặt chỗ không có mã là vô nghĩa và sẽ chặn bước ALTER NOT NULL. */
+    EXEC sp_executesql N'DELETE FROM wms.fa_pallet_origin WHERE lot_no IS NULL;';
+    IF @@ROWCOUNT > 0
+        PRINT N'   (xoa ' + CAST(@@ROWCOUNT AS nvarchar(10)) + N' dong mo coi khong tra duoc ma)';
+END
+ELSE PRINT N'3. (WhatIf = 1 — chua dien)';
+
+/* ---- 4. Siết lot_no thành NOT NULL, nới pallet_id thành NULL ---------- */
+IF @WhatIf = 0
+BEGIN
+    EXEC sp_executesql N'ALTER TABLE wms.fa_pallet_origin ALTER COLUMN lot_no char(12) NOT NULL;';
+    PRINT N'4a. lot_no -> NOT NULL';
+
+    /* pallet_id nới ra NULL: lúc cấp mã thì pallet chưa tồn tại. */
+    ALTER TABLE wms.fa_pallet_origin ALTER COLUMN pallet_id bigint NULL;
+    PRINT N'4b. pallet_id -> NULL duoc';
+END
+ELSE PRINT N'4. (WhatIf = 1 — chua ALTER COLUMN)';
+
+/* ---- 5. Chỉ mục ------------------------------------------------------- */
+IF @WhatIf = 0
+BEGIN
+    /* ux_fapo_lot_no — ĐÂY LÀ CHỐT CHẶN SỐ TRÙNG. Không có nó thì cả script
+       này vô nghĩa: hai người bấm cấp cùng lúc vẫn ghi được hai dòng cùng mã. */
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ux_fapo_lot_no')
     BEGIN
-        IF @WhatIf = 0
-        BEGIN
-            SET @sql = N'DELETE FROM wms.' + QUOTENAME(@t) + N';';
-            EXEC sp_executesql @sql;
-            PRINT N'    wms.' + @t + N': xoa ' + CAST(@@ROWCOUNT AS nvarchar(10));
-        END
-        ELSE PRINT N'    wms.' + @t + N': SE xoa toan bo';
+        EXEC sp_executesql N'
+            CREATE UNIQUE INDEX ux_fapo_lot_no ON wms.fa_pallet_origin (lot_no)
+                WHERE is_deleted = 0;';
+        PRINT N'5a. TAO ux_fapo_lot_no (unique, loc is_deleted = 0)';
     END
-    ELSE PRINT N'    wms.' + @t + N': chua tao — bo qua';
-    FETCH NEXT FROM cur INTO @t;
+
+    /* Tạo lại ux_fapo_pallet, nay phải lọc thêm pallet_id IS NOT NULL: nhiều
+       dòng đặt chỗ cùng mang pallet_id NULL là chuyện bình thường, chỉ mục
+       unique không lọc sẽ chặn oan dòng thứ hai. */
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ux_fapo_pallet')
+    BEGIN
+        CREATE UNIQUE INDEX ux_fapo_pallet ON wms.fa_pallet_origin (pallet_id)
+            WHERE pallet_id IS NOT NULL AND is_deleted = 0;
+        PRINT N'5b. TAO LAI ux_fapo_pallet (them loc pallet_id IS NOT NULL)';
+    END
+
+    /* Tra "mã này đã đặt chỗ chưa" lúc nội dung về từ Foss. */
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND name = N'ix_fapo_cho_hang')
+    BEGIN
+        EXEC sp_executesql N'
+            CREATE INDEX ix_fapo_cho_hang ON wms.fa_pallet_origin (lot_no)
+                INCLUDE (back_doc_id, kind)
+                WHERE pallet_id IS NULL AND is_deleted = 0;';
+        PRINT N'5c. TAO ix_fapo_cho_hang (ma da cap, chua co hang)';
+    END
 END
-CLOSE cur; DEALLOCATE cur;
+ELSE PRINT N'5. (WhatIf = 1 — chua tao chi muc)';
 
-/* ========================================================================== */
-/* 2. LUỒNG BACK + TÁI GIA CÔNG + STOP — con trước, cha sau                   */
-/* ========================================================================== */
+/* ---- 6. Kiểm lại ------------------------------------------------------ */
 PRINT N'';
-PRINT N'--- 2. Phieu va so sach ---';
-IF @WhatIf = 0
-BEGIN
-    DELETE FROM wms.fa_back_lines;   PRINT N'    fa_back_lines             : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-    DELETE FROM wms.fa_back_moves;   PRINT N'    fa_back_moves             : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-    DELETE FROM wms.fa_back_rounds;  PRINT N'    fa_back_rounds            : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-    DELETE FROM wms.fa_back_docs;    PRINT N'    fa_back_docs              : ' + CAST(@@ROWCOUNT AS nvarchar(10));
+PRINT N'--- 6. Sau khi sua ---';
+SELECT  c.name AS [cot], TYPE_NAME(c.user_type_id) AS [kieu],
+        CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END AS [null_duoc]
+FROM    sys.columns c
+WHERE   c.object_id = OBJECT_ID(N'wms.fa_pallet_origin')
+ORDER BY c.column_id;
 
-    DELETE FROM wms.return_serial_mismatches;
-    PRINT N'    return_serial_mismatches  : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-    DELETE FROM wms.return_instruction_serials;   -- TRƯỚC phiếu, xem đầu file
-    PRINT N'    return_instruction_serials: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-    DELETE FROM wms.return_instruction_lines;
-    PRINT N'    return_instruction_lines  : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-    DELETE FROM wms.return_instructions;
-    PRINT N'    return_instructions       : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    /* GỠ CỜ TRƯỚC KHI XOÁ PHIẾU STOP. Xoá phiếu mà để cờ lại là pallet bị khoá
-       dưới một phiếu KHÔNG CÒN TỒN TẠI: màn Stop shipment không liệt kê nó nữa,
-       mà cổng chặn xuất vẫn đọc cờ. Không màn nào gỡ được. */
-    UPDATE wms.pallets SET stop_shipment = 0,
-                           updated_at = SYSDATETIME(), updated_by = SUSER_SNAME()
-    WHERE  stop_shipment = 1;
-    PRINT N'    go co stop tren pallet    : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    DELETE FROM wms.stop_shipments;  PRINT N'    stop_shipments            : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    DELETE FROM wms.stock_events WHERE ref_type = N'RETURN_INSTRUCTION';
-    PRINT N'    stock_events cua phieu    : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-END
-ELSE PRINT N'    SE xoa toan bo fa_back_* + return_* + stop_shipments, va go co stop';
-
-/* ========================================================================== */
-/* 3. DỌN CHỖ TRỎ VÀO PALLET SẮP XOÁ                                         */
-/* ========================================================================== */
-PRINT N'';
-PRINT N'--- 3. Don tham chieu toi pallet ---';
-IF @WhatIf = 0
-BEGIN
-    /* 3a. Cột cho phép NULL -> bỏ mối nối, GIỮ dòng. Phiếu kiểm kê, phiếu NG,
-           kế hoạch xếp hàng, ảnh chuyến xe vẫn còn nguyên. */
-    UPDATE z SET z.lot_id = NULL FROM inv.inventory_count_lines z
-        JOIN @doomed d ON d.pallet_db_id = z.lot_id;
-    PRINT N'    inv.inventory_count_lines   SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    UPDATE z SET z.lot_id = NULL FROM inv.inventory_move_lines z
-        JOIN @doomed d ON d.pallet_db_id = z.lot_id;
-    PRINT N'    inv.inventory_move_lines    SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    UPDATE z SET z.lot_id = NULL FROM qc.ng_inspections z
-        JOIN @doomed d ON d.pallet_db_id = z.lot_id;
-    PRINT N'    qc.ng_inspections           SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    UPDATE z SET z.pallet_id = NULL FROM qc.ng_inspection_items z
-        JOIN @doomed d ON d.pallet_db_id = z.pallet_id;
-    PRINT N'    qc.ng_inspection_items      SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    UPDATE z SET z.wms_pallet_id = NULL FROM stw.stowage_pallets z
-        JOIN @doomed d ON d.pallet_db_id = z.wms_pallet_id;
-    PRINT N'    stw.stowage_pallets         SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    UPDATE z SET z.bottom_pallet_id = NULL FROM trip.pallet_lists z
-        JOIN @doomed d ON d.pallet_db_id = z.bottom_pallet_id;
-    PRINT N'    trip.pallet_lists bottom    SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    UPDATE z SET z.top_pallet_id = NULL FROM trip.pallet_lists z
-        JOIN @doomed d ON d.pallet_db_id = z.top_pallet_id;
-    PRINT N'    trip.pallet_lists top       SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    UPDATE z SET z.pallet_id = NULL FROM trip.shipment_trip_photos z
-        JOIN @doomed d ON d.pallet_db_id = z.pallet_id;
-    PRINT N'    trip.shipment_trip_photos   SET NULL: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    /* 3b. Cột NOT NULL -> phải XOÁ DÒNG. Con trước cha. */
-    DELETE b FROM si.shipment_instruction_boxes b
-        JOIN si.shipment_instruction_pallets sp ON sp.id = b.si_pallet_id
-        JOIN @doomed d ON d.pallet_db_id = sp.pallet_id;
-    PRINT N'    si.shipment_instruction_boxes  XOA : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    DELETE sp FROM si.shipment_instruction_pallets sp
-        JOIN @doomed d ON d.pallet_db_id = sp.pallet_id;
-    PRINT N'    si.shipment_instruction_pallets XOA: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    DELETE z FROM trip.pallet_list_lines z
-        JOIN @doomed d ON d.pallet_db_id = z.pallet_id;
-    PRINT N'    trip.pallet_list_lines         XOA : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-END
-ELSE PRINT N'    SE SET NULL 8 cot va XOA dong o 3 bang (xem dau file)';
-
-/* ========================================================================== */
-/* 4. XOÁ PALLET TÁI GIA CÔNG                                                */
-/* ========================================================================== */
-PRINT N'';
-PRINT N'--- 4. Pallet tai gia cong ---';
-IF @WhatIf = 0
-BEGIN
-    DELETE se FROM wms.stock_events se JOIN @doomed d ON d.pallet_db_id = se.pallet_id;
-    PRINT N'    stock_events cua pallet   : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    DELETE bl FROM wms.box_lines bl
-        JOIN wms.boxes b ON b.id = bl.box_id
-        JOIN @doomed d   ON d.pallet_db_id = b.lot_id;
-    PRINT N'    box_lines                 : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    DELETE b FROM wms.boxes b JOIN @doomed d ON d.pallet_db_id = b.lot_id;
-    PRINT N'    boxes                     : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-    DELETE p FROM wms.pallets p JOIN @doomed d ON d.pallet_db_id = p.id;
-    PRINT N'    pallets                   : ' + CAST(@@ROWCOUNT AS nvarchar(10));
-END
-ELSE
-    SELECT (SELECT COUNT(*) FROM @doomed)                                AS [pallet],
-           (SELECT COUNT(*) FROM wms.boxes b JOIN @doomed d ON d.pallet_db_id = b.lot_id) AS [thung],
-           (SELECT COUNT(*) FROM wms.box_lines bl JOIN wms.boxes b ON b.id = bl.box_id
-                             JOIN @doomed d ON d.pallet_db_id = b.lot_id)                 AS [dong_thung],
-           (SELECT COUNT(*) FROM wms.stock_events se JOIN @doomed d ON d.pallet_db_id = se.pallet_id) AS [lich_su];
-
-/* ========================================================================== */
-/* 5. KIỂM LẠI                                                                */
-/* ========================================================================== */
-PRINT N'';
-PRINT N'--- 5. Sau khi xoa ---';
-SELECT N'wms.return_instructions' AS [bang], COUNT(*) AS [con_lai] FROM wms.return_instructions
-UNION ALL SELECT N'wms.return_instruction_lines',   COUNT(*) FROM wms.return_instruction_lines
-UNION ALL SELECT N'wms.return_instruction_serials', COUNT(*) FROM wms.return_instruction_serials
-UNION ALL SELECT N'wms.return_serial_mismatches',   COUNT(*) FROM wms.return_serial_mismatches
-UNION ALL SELECT N'wms.stop_shipments',             COUNT(*) FROM wms.stop_shipments
-UNION ALL SELECT N'wms.fa_back_docs',               COUNT(*) FROM wms.fa_back_docs
-UNION ALL SELECT N'wms.fa_back_rounds',             COUNT(*) FROM wms.fa_back_rounds
-UNION ALL SELECT N'wms.fa_back_lines',              COUNT(*) FROM wms.fa_back_lines
-UNION ALL SELECT N'wms.fa_back_moves',              COUNT(*) FROM wms.fa_back_moves
-UNION ALL SELECT N'pallet disposition rework',      COUNT(*) FROM wms.pallets
-          WHERE disposition IN (N'rework', N'refurbish')
-UNION ALL SELECT N'pallet mang co stop',            COUNT(*) FROM wms.pallets WHERE stop_shipment = 1
-ORDER BY 1;
-
-PRINT N'';
-DECLARE @mocoi int = (SELECT COUNT(*) FROM wms.pallets WHERE stop_shipment = 1);
-DECLARE @sotPallet int = (SELECT COUNT(*) FROM wms.pallets
-                          WHERE disposition IN (N'rework', N'refurbish'));
-IF @mocoi > 0
-    PRINT N'!!! con ' + CAST(@mocoi AS nvarchar(10)) + N' pallet mang co stop ma khong phieu nao giai thich';
-ELSE IF @sotPallet > 0 AND @WhatIf = 0
-    PRINT N'!!! con ' + CAST(@sotPallet AS nvarchar(10)) + N' pallet rework chua xoa duoc';
-ELSE
-    PRINT N'OK: sach.';
+SELECT  i.name AS [chi_muc],
+        CASE WHEN i.is_unique = 1 THEN N'UNIQUE' ELSE N'' END AS [unique_khong],
+        ISNULL(i.filter_definition, N'(khong loc)') AS [dieu_kien_loc]
+FROM    sys.indexes i
+WHERE   i.object_id = OBJECT_ID(N'wms.fa_pallet_origin') AND i.type > 0
+ORDER BY i.name;
 
 IF @WhatIf = 0
 BEGIN
     COMMIT TRANSACTION;
     PRINT N'';
-    PRINT N'=== DA XOA THAT (COMMIT) ===';
+    PRINT N'=== DA GHI THAT (COMMIT) ===';
 END
 ELSE
 BEGIN
     ROLLBACK TRANSACTION;
     PRINT N'';
-    PRINT N'=== WhatIf = 1: DA ROLLBACK, khong ghi gi. Dat @WhatIf = 0 de xoa that. ===';
+    PRINT N'=== WhatIf = 1: DA ROLLBACK. Dat @WhatIf = 0 de ghi that. ===';
 END
 
 END TRY

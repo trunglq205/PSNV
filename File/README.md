@@ -1,219 +1,157 @@
 /* ===========================================================================
-   BƯỚC 7 — BỎ HẲN LOẠI HÀNG 'refurbish' (RB)
+   SOI LUỒNG TNTX — chạy sau mỗi bước test để xem hệ thống đã ghi gì
 
-   Anh Gnurt chốt: "sẽ không còn hàng Refurbish (RB) nữa nên bỏ đi".
+   CHỈ ĐỌC, không đổi gì. Chạy được trên cả CSDL không phải _DEV.
 
-   Script làm ĐÚNG hai việc:
-     1. Xoá mọi phiếu goods_type = 'refurbish' và dữ liệu đu theo nó.
-     2. Siết CHECK ck_return_instructions_goods_type xuống còn mỗi 'rework'.
-
-   ⚠ KHÔNG đụng tới quyền/menu 'rework_refurbish.*'. Tên đó chỉ CHỨA chữ
-     refurbish chứ không phải loại hàng. auth.role_permissions trỏ theo
-     permission_id, còn auth.permissions.code mới là chuỗi — nên đổi tên mã
-     quyền mà không UPDATE cột code cùng lúc thì bộ đồng bộ danh mục sẽ chèn
-     quyền MỚI, mọi vai vẫn giữ quyền CŨ, và toàn bộ phân quyền của màn Tái gia
-     công mất tác dụng trong im lặng. Việc đó là một lần di trú riêng, không
-     phải find/replace. Chưa ai yêu cầu nên script này không làm.
-
-   CHẠY ĐƯỢC NHIỀU LẦN. Đặt @WhatIf = 1 để xem trước mà không đổi gì.
+   Cách dùng: đặt @DocNo = số phiếu đang test (vd N'RW-20261222-001'),
+   hoặc để NULL để xem phiếu TNTX mới nhất.
    =========================================================================== */
 
 SET NOCOUNT ON;
 
-/* --- Chốt chặn: chỉ chạy trên CSDL _DEV ---------------------------------- */
-IF RIGHT(DB_NAME(), 4) <> N'_DEV'
+DECLARE @DocNo nvarchar(50) = NULL;   /* NULL = phieu TNTX moi nhat */
+
+DECLARE @DocId bigint =
+    (SELECT TOP 1 d.id
+     FROM   wms.return_instructions d
+     WHERE  d.is_deleted = 0
+       AND  (@DocNo IS NULL OR d.doc_no = @DocNo)
+     ORDER BY d.id DESC);
+
+IF @DocId IS NULL
 BEGIN
-    RAISERROR(N'DUNG LAI: script nay chi duoc chay tren CSDL _DEV. CSDL hien tai: %s',
-              16, 1, DB_NAME());
-    SET NOEXEC ON;
+    PRINT N'Khong tim thay phieu nao.';
+    RETURN;
 END
 
-DECLARE @WhatIf bit = 1;   /* 1 = chi xem truoc | 0 = chay that */
+/* --- 0. Soat SO BANG truoc khi soi du lieu --------------------------------
+   File nay dung cac bang do 3 script schema tao ra. Thieu mot bang thi cau
+   SELECT tuong ung se nem loi 208 va ca file dung — nen bao RO thieu cai gi
+   truoc, thay vi de nguoi doc phai doan tu thong bao "Invalid object name".  */
+PRINT N'=== 0. Kiem tra bang ===';
 
-PRINT N'=== DB: ' + DB_NAME() + N' | WhatIf = ' + CAST(@WhatIf AS nvarchar(1)) + N' ===';
+SELECT  CASE WHEN OBJECT_ID(N'wms.pallet_id_issues') IS NOT NULL THEN N'co'
+             WHEN OBJECT_ID(N'wms.fa_pallet_origin') IS NOT NULL
+                  THEN N'CHUA DOI TEN — chay pallet_id_cap_phat_schema.sql'
+             ELSE N'KHONG CO — chay fa_flow_schema_buoc2_6.sql'
+        END AS [wms.pallet_id_issues],
+        CASE WHEN OBJECT_ID(N'wms.fa_back_docs') IS NOT NULL THEN N'co'
+             ELSE N'KHONG CO — chay fa_back_merge_schema.sql' END AS [wms.fa_back_docs],
+        CASE WHEN OBJECT_ID(N'wms.fa_serial_conversions') IS NOT NULL THEN N'co'
+             ELSE N'KHONG CO — chay fa_flow_schema_buoc2_6.sql' END AS [wms.fa_serial_conversions];
+
+IF OBJECT_ID(N'wms.pallet_id_issues') IS NULL
+   OR OBJECT_ID(N'wms.fa_back_docs') IS NULL
+   OR OBJECT_ID(N'wms.fa_serial_conversions') IS NULL
+BEGIN
+    PRINT N'';
+    PRINT N'!!! Thieu bang — chay cac script schema con thieu o tren roi quay lai. !!!';
+    RETURN;
+END
+
+PRINT N'   Du bang.';
 PRINT N'';
 
-BEGIN TRY
-BEGIN TRANSACTION;
-
-    /* ─────────────────────────────────────────────────────────────────────
-       1. GOM PHIẾU REFURBISH
-       ───────────────────────────────────────────────────────────────────── */
-    DECLARE @doomed TABLE (doc_id bigint PRIMARY KEY, doc_no nvarchar(50));
-
-    INSERT INTO @doomed (doc_id, doc_no)
-    SELECT d.id, d.doc_no
-    FROM   wms.return_instructions d
-    WHERE  d.goods_type = N'refurbish';
-
-    DECLARE @soPhieu int = (SELECT COUNT(*) FROM @doomed);
-    PRINT N'1. Phieu refurbish tim thay: ' + CAST(@soPhieu AS nvarchar(10));
-
-    IF @soPhieu > 0
-        SELECT doc_no AS [Phieu se xoa] FROM @doomed ORDER BY doc_no;
-
-    /* ─────────────────────────────────────────────────────────────────────
-       2. XOÁ DỮ LIỆU ĐU THEO — THỨ TỰ TỪ LÁ VỀ GỐC
-
-       Thứ tự bắt buộc vì khoá ngoại. Ba bảng trỏ thẳng vào
-       wms.return_instructions(id): return_instruction_lines,
-       return_instruction_serials, return_serial_mismatches.
-
-       Luồng back thì đi vòng: fa_back_docs khớp theo (source_type, source_id)
-       chứ KHÔNG có khoá ngoại tới return_instructions, nên phải tự gom.
-       ───────────────────────────────────────────────────────────────────── */
-    PRINT N'';
-    PRINT N'2. Xoa du lieu du theo:';
-
-    DECLARE @backDocs TABLE (back_doc_id bigint PRIMARY KEY);
-
-    INSERT INTO @backDocs (back_doc_id)
-    SELECT f.id
-    FROM   wms.fa_back_docs f
-    JOIN   @doomed x ON x.doc_id = f.source_id
-    WHERE  f.source_type = N'return_instruction';
-
-    /* PRINT chi nhan BIEU THUC VO HUONG — subquery o day la loi 1046
-       "Subqueries are not allowed in this context". Gan ra bien truoc.
-       (DECLARE @x = (SELECT ...) thi hop le, chi PRINT la khong.) */
-    DECLARE @soBackDocs int = (SELECT COUNT(*) FROM @backDocs);
-    PRINT N'   fa_back_docs lien quan: ' + CAST(@soBackDocs AS nvarchar(10));
-
-    IF @WhatIf = 0
-    BEGIN
-        /* 2a. Mã Pallet ID đã cấp cho các phiếu back này.
-               GỠ LIÊN KẾT chứ không xoá dòng: tem có thể đã in ra giấy và dán
-               lên pallet thật, nên số đã phát KHÔNG được trả về kho số. Chuyển
-               về kind = 'normal' và bỏ back_doc_id. */
-        UPDATE i
-        SET    i.kind        = N'normal',
-               i.back_doc_id = NULL
-        FROM   wms.pallet_id_issues i
-        JOIN   @backDocs b ON b.back_doc_id = i.back_doc_id;
-        PRINT N'   pallet_id_issues chuyen ve normal: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE c FROM wms.fa_serial_conversions c
-        JOIN   @backDocs b ON b.back_doc_id = c.back_doc_id;
-        PRINT N'   fa_serial_conversions: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE m FROM wms.fa_back_moves m
-        JOIN   @backDocs b ON b.back_doc_id = m.back_doc_id;
-        PRINT N'   fa_back_moves: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE l FROM wms.fa_back_lines l
-        JOIN   @backDocs b ON b.back_doc_id = l.back_doc_id;
-        PRINT N'   fa_back_lines: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE r FROM wms.fa_back_rounds r
-        JOIN   @backDocs b ON b.back_doc_id = r.back_doc_id;
-        PRINT N'   fa_back_rounds: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        /* Sổ lệch của luồng back khớp theo (source_type, source_id) giống
-           fa_back_docs, nên gom từ @doomed chứ không từ @backDocs. */
-        DELETE s FROM wms.fa_serial_mismatches s
-        JOIN   @doomed x ON x.doc_id = s.source_id
-        WHERE  s.source_type = N'return_instruction';
-        PRINT N'   fa_serial_mismatches: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE f FROM wms.fa_back_docs f
-        JOIN   @backDocs b ON b.back_doc_id = f.id;
-        PRINT N'   fa_back_docs: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        /* 2b. Ba bảng có khoá ngoại thẳng tới phiếu.
-
-               ⚠ return_instruction_serials PHẢI xoá TRƯỚC phiếu, nếu không
-               ux_ris_serial_open (UNIQUE trên serial_no, lọc is_deleted = 0 AND
-               status <> 'shipped') sẽ giữ những serial đó mãi mãi: phiếu mất mà
-               dòng serial còn, và không màn nào mở ra để xoá được nữa. */
-        DELETE s FROM wms.return_serial_mismatches s
-        JOIN   @doomed x ON x.doc_id = s.doc_id;
-        PRINT N'   return_serial_mismatches: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE s FROM wms.return_instruction_serials s
-        JOIN   @doomed x ON x.doc_id = s.doc_id;
-        PRINT N'   return_instruction_serials: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE l FROM wms.return_instruction_lines l
-        JOIN   @doomed x ON x.doc_id = l.doc_id;
-        PRINT N'   return_instruction_lines: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        /* 2c. Pallet từng mang dấu refurbish -> về hàng thường.
-               XOÁ DẤU chứ không xoá pallet: hàng vật lý vẫn nằm trong kho. */
-        UPDATE wms.pallets
-        SET    disposition = NULL
-        WHERE  disposition = N'refurbish';
-        PRINT N'   pallets go dau refurbish: ' + CAST(@@ROWCOUNT AS nvarchar(10));
-
-        DELETE d FROM wms.return_instructions d
-        JOIN   @doomed x ON x.doc_id = d.id;
-        PRINT N'   return_instructions: -' + CAST(@@ROWCOUNT AS nvarchar(10));
-    END
-    ELSE PRINT N'   [WhatIf] bo qua phan xoa.';
-
-    /* ─────────────────────────────────────────────────────────────────────
-       3. SIẾT CHECK XUỐNG CÒN MỖI 'rework'
-       ───────────────────────────────────────────────────────────────────── */
-    PRINT N'';
-    PRINT N'3. Siet ck_return_instructions_goods_type:';
-
-    IF @WhatIf = 0
-    BEGIN
-        IF EXISTS (SELECT 1 FROM sys.check_constraints
-                   WHERE parent_object_id = OBJECT_ID(N'wms.return_instructions')
-                     AND name = N'ck_return_instructions_goods_type')
-        BEGIN
-            ALTER TABLE wms.return_instructions
-                DROP CONSTRAINT ck_return_instructions_goods_type;
-            PRINT N'   da bo rang buoc cu';
-        END
-
-        /* WITH CHECK: nếu còn sót dòng refurbish nào thì câu này PHẢI vỡ, để cả
-           lượt rollback — thà hỏng ở đây còn hơn siết xong mà dữ liệu vẫn lệch
-           với ràng buộc. */
-        ALTER TABLE wms.return_instructions WITH CHECK
-            ADD CONSTRAINT ck_return_instructions_goods_type
-                CHECK (goods_type = N'rework');
-        PRINT N'   da them rang buoc moi: goods_type = N''rework''';
-    END
-    ELSE PRINT N'   [WhatIf] bo qua.';
-
-    IF @WhatIf = 1
-    BEGIN
-        PRINT N'';
-        PRINT N'=== [WhatIf] ROLLBACK — CSDL khong doi gi ===';
-        ROLLBACK TRANSACTION;
-    END
-    ELSE
-    BEGIN
-        COMMIT TRANSACTION;
-        PRINT N'';
-        PRINT N'=== DA COMMIT ===';
-    END
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    PRINT N'';
-    PRINT N'!!! LOI — DA ROLLBACK, CSDL giu nguyen !!!';
-    PRINT N'    ' + ERROR_MESSAGE();
-    PRINT N'    (dong ' + CAST(ERROR_LINE() AS nvarchar(10)) + N')';
-    THROW;
-END CATCH
-
-/* ---------------------------------------------------------------------------
-   4. ĐỐI CHIẾU
-   --------------------------------------------------------------------------- */
+DECLARE @Doc nvarchar(50) = (SELECT doc_no FROM wms.return_instructions WHERE id = @DocId);
+PRINT N'=== Phieu: ' + @Doc + N' (id=' + CAST(@DocId AS nvarchar(20)) + N') ===';
 PRINT N'';
-PRINT N'=== 4. Doi chieu ===';
 
-SELECT  (SELECT COUNT(*) FROM wms.return_instructions
-         WHERE goods_type = N'refurbish')              AS [Phieu refurbish con lai],
-        (SELECT COUNT(*) FROM wms.pallets
-         WHERE disposition = N'refurbish')             AS [Pallet con dau refurbish],
-        (SELECT definition FROM sys.check_constraints
-         WHERE parent_object_id = OBJECT_ID(N'wms.return_instructions')
-           AND name = N'ck_return_instructions_goods_type') AS [Rang buoc hien tai];
+/* --- 1. Phiếu ------------------------------------------------------------ */
+SELECT  d.doc_no, d.goods_type, d.doc_status, d.customer,
+        d.expected_date, d.created_at, d.created_by
+FROM    wms.return_instructions d
+WHERE   d.id = @DocId;
+
+/* --- 2. Dòng chỉ thị ----------------------------------------------------- */
+/* Bang dong KHONG co cot received_qty — so da nhan suy tu SO SERIAL,
+   nen dem o day cho khop voi muc 3 ben duoi. */
+SELECT  l.line_no, l.model, l.qty AS [SL chi thi],
+        (SELECT COUNT(*) FROM wms.return_instruction_serials s2
+         WHERE s2.doc_id = l.doc_id AND s2.model = l.model
+           AND s2.is_deleted = 0) AS [SL da dang ky serial]
+FROM    wms.return_instruction_lines l
+WHERE   l.doc_id = @DocId AND l.is_deleted = 0
+ORDER BY l.line_no;
+
+/* --- 3. Sổ serial: đếm theo trạng thái ------------------------------------
+   received = còn ở kho SCS · at_fa = đang ở FA · returned = FA đã trả về
+   shipped  = đã xuất        · ng     = hỏng
+   Đây là thước đo chính của cả luồng.                                       */
+SELECT  s.status, COUNT(*) AS [So serial],
+        MIN(s.serial_no) AS [Serial dau], MAX(s.serial_no) AS [Serial cuoi]
+FROM    wms.return_instruction_serials s
+WHERE   s.doc_id = @DocId AND s.is_deleted = 0
+GROUP BY s.status
+ORDER BY s.status;
+
+/* --- 4. Luồng back: phiếu + lần hiện tại ---------------------------------- */
+SELECT  f.id AS [back_doc_id], f.current_round,
+        r.round, r.status AS [Trang thai lan], r.asked_qty,
+        r.requested_at, r.requested_by,
+        r.fa_approved_at, r.fa_approved_by,
+        r.scs_approved_at, r.scs_approved_by,
+        r.delivered_at, r.cancelled_at
+FROM    wms.fa_back_docs   f
+LEFT JOIN wms.fa_back_rounds r ON r.back_doc_id = f.id
+WHERE   f.source_type = N'return_instruction'
+  AND   f.source_id   = @DocId
+  AND   f.is_deleted  = 0
+ORDER BY r.round;
+
+/* --- 5. Nhật ký giao / nhận ----------------------------------------------
+   handover = SCS đưa pallet ra khu Nhận hàng
+   pickup   = FA đã kéo hàng đi
+   return   = FA trả hàng về (mục 3 ghi tự động)                             */
+SELECT  m.round, m.kind, m.lot_no, m.locator_code, m.model, m.qty,
+        m.moved_at, m.moved_by
+FROM    wms.fa_back_moves m
+JOIN    wms.fa_back_docs  f ON f.id = m.back_doc_id
+WHERE   f.source_type = N'return_instruction'
+  AND   f.source_id   = @DocId
+ORDER BY m.moved_at, m.id;
+
+/* --- 6. Chuyển đổi serial (bước 4) --------------------------------------- */
+SELECT  c.batch_no, c.serial_old, c.serial_new, c.model, c.created_at, c.created_by
+FROM    wms.fa_serial_conversions c
+JOIN    wms.fa_back_docs f ON f.id = c.back_doc_id
+WHERE   f.source_type = N'return_instruction'
+  AND   f.source_id   = @DocId
+  AND   c.is_deleted  = 0
+ORDER BY c.batch_no, c.serial_old;
+
+/* --- 7. Sổ lệch của file chuyển đổi -------------------------------------- */
+SELECT  s.batch_no, s.serial_no AS [Serial cu], s.serial_new, s.reason,
+        s.found_status, s.other_doc_no, s.scanned_at
+FROM    wms.fa_serial_mismatches s
+WHERE   s.source_type = N'return_instruction'
+  AND   s.source_id   = @DocId
+  AND   s.kind        = N'conversion'
+ORDER BY s.id DESC;
+
+/* --- 8. Pallet ID đã cấp cho phiếu này ------------------------------------
+   pallet_id NULL = đã in tem, hàng chưa về.
+   Có giá trị     = hàng đã về và ĐÃ NỐI — điều kiện để mục 3 chạy.          */
+SELECT  i.lot_no, i.kind, i.pallet_id,
+        CASE WHEN i.pallet_id IS NULL THEN N'cho hang' ELSE N'da noi' END AS [Tinh trang],
+        i.created_at, i.created_by
+FROM    wms.pallet_id_issues i
+LEFT JOIN wms.fa_back_docs f ON f.id = i.back_doc_id
+WHERE   i.is_deleted = 0
+  AND   (f.source_id = @DocId OR i.back_doc_id IS NULL)
+ORDER BY i.created_at DESC;
+
+/* --- 9. Pallet đang gắn với phiếu ----------------------------------------
+   inspection_status là chỗ hay sai nhất: hàng rework xong phải THOÁT 'ng'
+   thì mới gom vào chỉ thị xuất được.                                        */
+SELECT DISTINCT
+        p.pallet_id, p.disposition, p.inspection_status, p.stop_shipment,
+        lo.locator_code, ar.area_code, ar.map_type
+FROM    wms.return_instruction_serials s
+JOIN    wms.pallets   p  ON p.id = s.pallet_id
+LEFT JOIN map.locators        lo ON lo.id = p.locator_id
+LEFT JOIN map.warehouse_areas ar ON ar.id = lo.area_id
+WHERE   s.doc_id = @DocId AND s.is_deleted = 0
+ORDER BY p.pallet_id;
 
 PRINT N'';
 PRINT N'=== Het ===';
-
-SET NOEXEC OFF;

@@ -1,35 +1,43 @@
-=== HIEN TRANG ===
-Phieu            : RW-20261222-002 -> id 18
-Phieu back / lan : 10 / 1 -> delivered
-Serial dang o FA : 3
-Ma Pallet ID     : 914261222003 -> kind = rework, da gan pallet = chua
-Model cua phieu  : NE-1054FAUH -> category 914
-Category tu ma   : 914
- 
-  ! Lan de nghi dang o delivered — cong chieu VE van chay, nhung chieu DI se bi chan.
-=== SE LAM GI ===
-Pallet muon      : id 5512, ma hien tai 914261211185, category 914
-Doi ma thanh     : 914261222003
-Serial tren pallet: 1
-Serial o at_fa    : 3
-Se ghi file chuyen doi: 1 cap
-Model tren pallet : NE-SCV3CJSE  -> SE DOI thanh NE-1054FAUH (dieu kien cong chan tra phieu)
- 
-  · Da doi model tren pallet: NE-SCV3CJSE -> NE-1054FAUH
-=== DA GHI ===
-Pallet id 5512 nay mang ma 914261222003
- 
-TIEP THEO:
-  1. Len PDA, chuc nang chuyen vi tri.
-  2. Quet 914261222003 roi quet mot o thuoc khu Nhan hang.
-  3. Ky vong:
-     · Khop het serial -> CHO QUA, ghi fa_back_moves kind = return
-     · Con serial thua -> CHAN, bao dung nhung con khong co trong file
-  4. Doi chieu bang cau SELECT o cuoi file nay.
-Pallet       Trang thai kiem      Vi tri                                                                                               So giao nhan         Model                                              SL          Luc                         Nguoi
------------- -------------------- ---------------------------------------------------------------------------------------------------- -------------------- -------------------------------------------------- ----------- --------------------------- ----------------------------------------------------------------------------------------------------
-914261222003 pass                 NULL                                                                                                 NULL                 NULL                                               NULL        NULL                        NULL
+DECLARE @lotNo nvarchar(50) = N'914261222003';
+DECLARE @docNo nvarchar(50) = N'RW-20261222-002';
 
-(Muon tra pallet ve ma cu: dat Buoc = 9 roi chay lai.)
+DECLARE @palId  bigint = (SELECT p.id FROM wms.pallets p
+                          WHERE RTRIM(p.pallet_id) = @lotNo AND p.is_deleted = 0);
+DECLARE @docId  bigint = (SELECT d.id FROM wms.return_instructions d
+                          WHERE d.doc_no = @docNo AND d.is_deleted = 0);
+DECLARE @backId bigint = (SELECT f.id FROM wms.fa_back_docs f
+                          WHERE f.source_type = N'return_instruction'
+                            AND f.source_id = @docId AND f.is_deleted = 0);
 
-Completion time: 2026-12-22T16:19:53.0509940+07:00
+/* 1. Serial dang nam tren pallet + cong chan danh gia the nao */
+SELECT   bl.serial_no   AS [Serial tren pallet],
+         bl.model       AS [Model],
+         CASE
+           WHEN EXISTS (SELECT 1 FROM wms.fa_serial_conversions c
+                        WHERE c.back_doc_id = @backId AND c.is_deleted = 0
+                          AND c.serial_new = bl.serial_no)
+                THEN N'HOP LE — co trong file chuyen doi'
+           WHEN EXISTS (SELECT 1 FROM wms.return_instruction_serials s
+                        WHERE s.doc_id = @docId AND s.is_deleted = 0
+                          AND s.status = N'at_fa' AND s.serial_no = bl.serial_no)
+                THEN N'HOP LE — serial cua phieu con o at_fa'
+           ELSE N'KHONG HOP LE -> se bi chan'
+         END            AS [Cong chan danh gia]
+FROM     wms.box_lines bl
+JOIN     wms.boxes b ON b.id = bl.box_id AND b.is_deleted = 0
+WHERE    b.lot_id = @palId AND bl.is_deleted = 0
+ORDER BY bl.serial_no;
+
+/* 2. File chuyen doi cua phieu */
+SELECT   c.batch_no AS [Luot], c.serial_old AS [Serial cu],
+         c.serial_new AS [Serial moi], c.model AS [Model], c.created_by AS [Nguoi nap]
+FROM     wms.fa_serial_conversions c
+WHERE    c.back_doc_id = @backId AND c.is_deleted = 0
+ORDER BY c.batch_no, c.id;
+
+/* 3. So serial cua phieu, theo trang thai */
+SELECT   s.status AS [Trang thai], COUNT(*) AS [SL],
+         STRING_AGG(CONVERT(nvarchar(100), s.serial_no), N', ') AS [Serial]
+FROM     wms.return_instruction_serials s
+WHERE    s.doc_id = @docId AND s.is_deleted = 0
+GROUP BY s.status;

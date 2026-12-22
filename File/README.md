@@ -1,257 +1,402 @@
 /* ============================================================================
-   SOI SCHEMA + DỮ LIỆU MẪU CỦA FOSS  —  CHẠY TRÊN DB FOSS  —  CHỈ ĐỌC
+   MƯỢN MỘT PALLET SẴN CÓ TRONG DEV ĐỂ THỬ CỔNG CHẶN CHIỀU VỀ
    ----------------------------------------------------------------------------
-   ⚠ FOSS LÀ DB PRODUCTION. Script này CHỈ ĐỌC, đã soát lại:
-       · không có INSERT / UPDATE / DELETE / MERGE / CREATE / ALTER / DROP;
-       · 4 lần EXEC sp_executesql đều chạy SELECT, tên bảng qua QUOTENAME;
-       · chỉ đọc sys.* và SELECT TOP 5 dòng.
-     Nặng nhất là hai câu TOP 5 trên bảng thật — không khoá gì lâu. Muốn chắc
-     hơn nữa thì thêm WITH (NOLOCK), nhưng ở mức này không cần.
+   Ý tưởng của anh Gnurt: lấy một pallet đã có sẵn trong SWMS_DEV (đã có thùng,
+   có serial) rồi đổi tạm mã của nó thành Pallet ID trắng vừa cấp. KHÔNG đụng
+   Foss — mà Foss là production nên đây là đường sạch nhất.
 
-   ⚠ KHÔNG ghi dữ liệu thử vào Foss production. Xem ghi chú cuối file về cách
-     dựng DB giả lập trên DEV rồi trỏ chuỗi FossDb sang đó.
-   ----------------------------------------------------------------------------
-   Vì sao cần: script sinh INSERT cho Foss đang dựng danh sách cột từ câu SELECT
-   mà SWMS dùng để ĐỌC Foss. Câu đó chỉ nói SWMS đọc những cột nào — nó KHÔNG
-   nói bảng còn cột NOT NULL nào khác. Chèn thiếu một cột bắt buộc là lỗi ngay;
-   tệ hơn là chèn lọt nhưng thiếu trường mà hệ thống khác của Foss trông vào.
+   THÊM MỘT MẸO cho khỏi phải sửa serial: thay vì sửa serial của pallet cho khớp
+   file chuyển đổi, ta GHI FILE CHUYỂN ĐỔI khớp với serial sẵn có của pallet.
+   Cổng chặn coi serial là hợp lệ khi nó có trong fa_serial_conversions.serial_new
+   — nên chỉ cần một câu INSERT, không phải động vào box_lines.
 
-   Script này không ghi gì: chỉ đọc sys.* và SELECT TOP vài dòng.
+   CHẠY BA BƯỚC
+     1. Buoc = 1 — xem phiếu, mã trắng, và DANH SÁCH PALLET ỨNG VIÊN. Không ghi.
+     2. Chọn một pallet trong danh sách, điền id vào @palletId, đặt Buoc = 2.
+        Vẫn chưa ghi — nó chỉ in ra sẽ làm gì.
+     3. Buoc = 3 — ghi thật.
+     Buoc = 9 — trả pallet về mã cũ, xoá dữ liệu thử.
 
-   Gửi lại cho tôi kết quả của các mục 2, 3, 4 — tôi chốt câu INSERT theo đúng
-   schema thật, kèm cách đánh dấu dữ liệu test vào cột an toàn.
+   An toàn: chặn chạy ngoài _DEV. Mã cũ của pallet được cất vào note của dòng
+   cấp phát, nên bước 9 trả lại được.
    ========================================================================== */
 
 SET NOCOUNT ON;
+SET XACT_ABORT ON;
 GO
 
-/*  ↓↓↓  SỬA DÒNG NÀY nếu thử category khác  ↓↓↓
-    913 _PT · 914 _MW · 915 _HP · 916 _TV · 917 _CAM · 918 _PEWVN
-    110 _DECT · 210 _DP · 310 _PBX · 410 _Scanner · 510 _HDC · 610 _Faxboard  */
-DECLARE @suffix nvarchar(20) = N'_MW';
+IF OBJECT_ID(N'tempdb..#cfg') IS NOT NULL DROP TABLE #cfg;
+CREATE TABLE #cfg
+(
+    Buoc      tinyint       NOT NULL,
+    DocNo     nvarchar(50)  NOT NULL,
+    LotNo     nvarchar(50)  NOT NULL,
+    PalletId  bigint        NULL
+);
 
-DECLARE @tblCombine sysname = N'tblPalletCombine' + @suffix;
-DECLARE @tblProduct sysname = N'TBLPRODUCT' + @suffix;
+/*  ↓↓↓  SỬA DUY NHẤT DÒNG NÀY  ↓↓↓
+    (Buoc, so phieu, ma Pallet ID trang, id pallet muon — de NULL o buoc 1)  */
+INSERT INTO #cfg (Buoc, DocNo, LotNo, PalletId)
+VALUES (1, N'RW-20261222-002', N'914261222003', NULL);
 
-PRINT N'=== DB: ' + DB_NAME() + N' ===';
-PRINT N'Bang se soi: dbo.' + @tblCombine + N'  va  dbo.' + @tblProduct;
-PRINT N'';
-
-/* ══════════════════════════════════════════════════════════════════════
-   1. HAI BẢNG CÓ TỒN TẠI KHÔNG
-   ══════════════════════════════════════════════════════════════════════ */
-SELECT  s.name + N'.' + t.name          AS [Bang],
-        t.type_desc                     AS [Loai],
-        p.rows                          AS [So dong]
-FROM    sys.tables t
-JOIN    sys.schemas s ON s.schema_id = t.schema_id
-JOIN    sys.partitions p ON p.object_id = t.object_id AND p.index_id IN (0, 1)
-WHERE   t.name IN (@tblCombine, @tblProduct)
-ORDER BY t.name;
-GO
-
-/* ══════════════════════════════════════════════════════════════════════
-   2. CỘT CỦA tblPalletCombine*  —  CỘT NÀO BẮT BUỘC PHẢI CHÈN
-      Đọc cột [Phai chen]: "BAT BUOC" là cột NOT NULL, không identity,
-      không có DEFAULT -> câu INSERT thiếu nó là lỗi.
-   ══════════════════════════════════════════════════════════════════════ */
-DECLARE @suffix nvarchar(20) = N'_MW';   -- khớp phần trên
-DECLARE @tblCombine sysname = N'tblPalletCombine' + @suffix;
-
-SELECT  c.column_id                             AS [#],
-        c.name                                  AS [Cot],
-        ty.name
-          + CASE WHEN ty.name IN (N'nvarchar', N'varchar', N'nchar', N'char')
-                 THEN N'(' + CASE WHEN c.max_length = -1 THEN N'max'
-                                  ELSE CAST(c.max_length / CASE WHEN ty.name LIKE N'n%' THEN 2 ELSE 1 END AS nvarchar(10))
-                             END + N')'
-                 WHEN ty.name IN (N'decimal', N'numeric')
-                 THEN N'(' + CAST(c.precision AS nvarchar(5)) + N',' + CAST(c.scale AS nvarchar(5)) + N')'
-                 ELSE N'' END                   AS [Kieu],
-        CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END  AS [Null],
-        CASE WHEN c.is_identity = 1 THEN N'IDENTITY' ELSE N'' END      AS [Identity],
-        ISNULL(dc.definition, N'')              AS [Default],
-        CASE WHEN c.is_nullable = 0 AND c.is_identity = 0 AND dc.definition IS NULL
-             THEN N'BAT BUOC' ELSE N'' END      AS [Phai chen]
-FROM    sys.columns c
-JOIN    sys.types   ty ON ty.user_type_id = c.user_type_id
-LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id
-                                    AND dc.parent_column_id = c.column_id
-WHERE   c.object_id = OBJECT_ID(N'dbo.' + @tblCombine)
-ORDER BY c.column_id;
-GO
-
-/* ══════════════════════════════════════════════════════════════════════
-   3. CỘT CỦA TBLPRODUCT*
-   ══════════════════════════════════════════════════════════════════════ */
-DECLARE @suffix nvarchar(20) = N'_MW';   -- khớp phần trên
-DECLARE @tblProduct sysname = N'TBLPRODUCT' + @suffix;
-
-SELECT  c.column_id                             AS [#],
-        c.name                                  AS [Cot],
-        ty.name
-          + CASE WHEN ty.name IN (N'nvarchar', N'varchar', N'nchar', N'char')
-                 THEN N'(' + CASE WHEN c.max_length = -1 THEN N'max'
-                                  ELSE CAST(c.max_length / CASE WHEN ty.name LIKE N'n%' THEN 2 ELSE 1 END AS nvarchar(10))
-                             END + N')'
-                 WHEN ty.name IN (N'decimal', N'numeric')
-                 THEN N'(' + CAST(c.precision AS nvarchar(5)) + N',' + CAST(c.scale AS nvarchar(5)) + N')'
-                 ELSE N'' END                   AS [Kieu],
-        CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END  AS [Null],
-        CASE WHEN c.is_identity = 1 THEN N'IDENTITY' ELSE N'' END      AS [Identity],
-        ISNULL(dc.definition, N'')              AS [Default],
-        CASE WHEN c.is_nullable = 0 AND c.is_identity = 0 AND dc.definition IS NULL
-             THEN N'BAT BUOC' ELSE N'' END      AS [Phai chen]
-FROM    sys.columns c
-JOIN    sys.types   ty ON ty.user_type_id = c.user_type_id
-LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id
-                                    AND dc.parent_column_id = c.column_id
-WHERE   c.object_id = OBJECT_ID(N'dbo.' + @tblProduct)
-ORDER BY c.column_id;
-GO
-
-/* ══════════════════════════════════════════════════════════════════════
-   4. RÀNG BUỘC + CHỈ MỤC DUY NHẤT
-      Cần biết để không chèn trùng khoá, và để biết cột nào bị CHECK ép giá trị.
-   ══════════════════════════════════════════════════════════════════════ */
-DECLARE @suffix nvarchar(20) = N'_MW';   -- khớp phần trên
-DECLARE @tblCombine sysname = N'tblPalletCombine' + @suffix;
-DECLARE @tblProduct sysname = N'TBLPRODUCT' + @suffix;
-
-SELECT  OBJECT_NAME(i.object_id)    AS [Bang],
-        i.name                      AS [Chi muc],
-        CASE WHEN i.is_primary_key = 1 THEN N'PK'
-             WHEN i.is_unique = 1 THEN N'UNIQUE' ELSE N'' END AS [Loai],
-        STRING_AGG(c.name, N', ') WITHIN GROUP (ORDER BY ic.key_ordinal) AS [Cot]
-FROM    sys.indexes i
-JOIN    sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
-JOIN    sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
-WHERE   i.object_id IN (OBJECT_ID(N'dbo.' + @tblCombine), OBJECT_ID(N'dbo.' + @tblProduct))
-  AND   i.type > 0 AND ic.is_included_column = 0
-GROUP BY i.object_id, i.name, i.is_primary_key, i.is_unique
-ORDER BY [Bang], [Chi muc];
-
-SELECT  OBJECT_NAME(cc.parent_object_id) AS [Bang],
-        cc.name                          AS [Rang buoc CHECK],
-        cc.definition                    AS [Noi dung]
-FROM    sys.check_constraints cc
-WHERE   cc.parent_object_id IN (OBJECT_ID(N'dbo.' + @tblCombine), OBJECT_ID(N'dbo.' + @tblProduct))
-ORDER BY [Bang], cc.name;
-GO
-
-/* ══════════════════════════════════════════════════════════════════════
-   5. DỮ LIỆU MẪU — một pallet THẬT gần đây, để bắt chước cho giống
-      Xem các cột mà SWMS không đọc tới đang mang giá trị gì.
-   ══════════════════════════════════════════════════════════════════════ */
-DECLARE @suffix nvarchar(20) = N'_MW';   -- khớp phần trên
-DECLARE @tblCombine sysname = N'tblPalletCombine' + @suffix;
-DECLARE @sql nvarchar(max);
-
-/* Chọn pallet thật mới nhất có từ 5 dòng trở lên */
-SET @sql = N'
-SELECT TOP 1 @pal = Source_pallet
-FROM   dbo.' + QUOTENAME(@tblCombine) + N'
-WHERE  Status = 0 AND Source_pallet IS NOT NULL
-GROUP BY Source_pallet
-HAVING COUNT(*) >= 5
-ORDER BY MAX(dShrinkDate) DESC;';
-
-DECLARE @pal nvarchar(100);
-EXEC sp_executesql @sql, N'@pal nvarchar(100) OUTPUT', @pal = @pal OUTPUT;
-
-IF @pal IS NULL
-    PRINT N'  ! Khong tim thay pallet that nao trong ' + @tblCombine + N' de lam mau.';
-ELSE
+IF RIGHT(DB_NAME(), 4) <> N'_DEV'
 BEGIN
-    PRINT N'5. Pallet that dung lam mau: ' + @pal;
-    SET @sql = N'SELECT TOP 5 * FROM dbo.' + QUOTENAME(@tblCombine)
-             + N' WHERE Source_pallet = @p ORDER BY SERIAL_OUTER, sSerialNo;';
-    EXEC sp_executesql @sql, N'@p nvarchar(100)', @p = @pal;
+    RAISERROR(N'DUNG LAI: script nay ghi du lieu, chi chay tren DB _DEV. Dang o [%s].',
+              16, 1, DB_NAME());
+    SET NOEXEC ON;
 END
 GO
 
 /* ══════════════════════════════════════════════════════════════════════
-   6. DỮ LIỆU MẪU — TBLPRODUCT của chính mấy serial đó
+   0. HIỆN TRẠNG
    ══════════════════════════════════════════════════════════════════════ */
-DECLARE @suffix nvarchar(20) = N'_MW';   -- khớp phần trên
-DECLARE @tblCombine sysname = N'tblPalletCombine' + @suffix;
-DECLARE @tblProduct sysname = N'TBLPRODUCT' + @suffix;
-DECLARE @sql nvarchar(max);
+DECLARE @docNo nvarchar(50), @lotNo nvarchar(50), @buoc tinyint, @palletId bigint;
+SELECT @buoc = Buoc, @docNo = DocNo, @lotNo = LotNo, @palletId = PalletId FROM #cfg;
 
-SET @sql = N'
-SELECT TOP 5 t.*
-FROM   dbo.' + QUOTENAME(@tblProduct) + N' t
-WHERE  EXISTS (SELECT 1 FROM dbo.' + QUOTENAME(@tblCombine) + N' pc
-               WHERE pc.sSerialNo = t.STR_SERIAL
-                 AND pc.sModelNo  = t.STR_PROCESS_FACTORY
-                 AND pc.Status    = 0)
-ORDER BY t.TMR_DATE DESC;';
+DECLARE @docId bigint, @backId bigint, @round int, @roundSt nvarchar(20),
+        @issueKind nvarchar(20), @issuePal bigint, @model nvarchar(100),
+        @modelCate int, @cate int, @soAtFa int;
 
-EXEC sp_executesql @sql;
+SELECT @docId = id FROM wms.return_instructions WHERE doc_no = @docNo AND is_deleted = 0;
+
+SELECT @backId = f.id, @round = f.current_round
+FROM   wms.fa_back_docs f
+WHERE  f.source_type = N'return_instruction' AND f.source_id = @docId AND f.is_deleted = 0;
+
+SELECT @roundSt = r.status FROM wms.fa_back_rounds r
+WHERE  r.back_doc_id = @backId AND r.round = @round;
+
+SELECT @issueKind = i.kind, @issuePal = i.pallet_id
+FROM   wms.pallet_id_issues i WHERE i.lot_no = @lotNo;
+
+SELECT TOP 1 @model = s.model
+FROM   wms.return_instruction_serials s
+WHERE  s.doc_id = @docId AND s.is_deleted = 0 AND s.model IS NOT NULL
+GROUP BY s.model ORDER BY COUNT(*) DESC;
+
+SELECT @modelCate = m.category_id FROM master.models m
+WHERE  m.code = @model AND m.is_deleted = 0;
+
+SET @cate = TRY_CAST(LEFT(@lotNo, 3) AS int);
+
+SELECT @soAtFa = COUNT(*) FROM wms.return_instruction_serials s
+WHERE  s.doc_id = @docId AND s.is_deleted = 0 AND s.status = N'at_fa';
+
+PRINT N'=== HIEN TRANG ===';
+PRINT N'Phieu            : ' + @docNo + N' -> id ' + ISNULL(CAST(@docId AS nvarchar(20)), N'KHONG THAY');
+PRINT N'Phieu back / lan : ' + ISNULL(CAST(@backId AS nvarchar(20)), N'(chua co)')
+    + N' / ' + ISNULL(CAST(@round AS nvarchar(10)), N'?')
+    + N' -> ' + ISNULL(@roundSt, N'(khong co lan nao)');
+PRINT N'Serial dang o FA : ' + CAST(ISNULL(@soAtFa, 0) AS nvarchar(10));
+PRINT N'Ma Pallet ID     : ' + @lotNo + N' -> kind = ' + ISNULL(@issueKind, N'CHUA CAP PHAT')
+    + N', da gan pallet = ' + ISNULL(CAST(@issuePal AS nvarchar(20)), N'chua');
+PRINT N'Model cua phieu  : ' + ISNULL(@model, N'(khong co)')
+    + N' -> category ' + ISNULL(CAST(@modelCate AS nvarchar(10)), N'(chua khai)');
+PRINT N'Category tu ma   : ' + ISNULL(CAST(@cate AS nvarchar(10)), N'?');
+PRINT N'';
+
+DECLARE @chan bit = 0;
+IF @docId IS NULL      BEGIN PRINT N'  !! Khong thay phieu.'; SET @chan = 1; END
+IF @issueKind IS NULL  BEGIN PRINT N'  !! Ma Pallet ID chua duoc cap phat.'; SET @chan = 1; END
+IF @issueKind IS NOT NULL AND @issueKind <> N'rework'
+    BEGIN PRINT N'  !! Ma mang kind = ' + @issueKind + N', khong phai rework.'; SET @chan = 1; END
+IF @roundSt IS NULL    BEGIN PRINT N'  !! Phieu chua co lan de nghi nao.'; SET @chan = 1; END
+IF @roundSt IS NOT NULL AND @roundSt <> N'scs_approved'
+    BEGIN PRINT N'  ! Lan de nghi dang o ' + @roundSt
+        + N' — cong chieu VE van chay, nhung chieu DI se bi chan.'; END
+IF @soAtFa = 0
+    BEGIN PRINT N'  ! Khong co serial nao o at_fa. Van thu duoc neu dung duong'
+        + N' file chuyen doi (script tu ghi), chi la khong giong thuc te.'; END
+
+/* ⚠ Điểm hay vấp nhất — category nhúng trong mã phải khớp category của model */
+IF @modelCate IS NOT NULL AND @cate IS NOT NULL AND @modelCate <> @cate
+BEGIN
+    PRINT N'  !! LECH CATEGORY: ma pallet mang ' + CAST(@cate AS nvarchar(10))
+        + N' nhung model ' + @model + N' thuoc ' + CAST(@modelCate AS nvarchar(10)) + N'.';
+    PRINT N'     Cong chan se bao "khong khop phieu TNTX nao dang mo".';
+    PRINT N'     Script van chay duoc (no dat category_id cua pallet = '
+        + CAST(@cate AS nvarchar(10)) + N'), nhung khi do model';
+    PRINT N'     tren pallet phai la model thuoc category ' + CAST(@cate AS nvarchar(10)) + N'.';
+END
+IF @chan = 1 BEGIN PRINT N''; PRINT N'=> Sua roi chay lai.'; SET NOEXEC ON; END
 GO
 
 /* ══════════════════════════════════════════════════════════════════════
-   7. CÁC GIÁ TRỊ STATUS_FA ĐANG CÓ THẬT
-      Để biết mã nào Foss thực sự dùng, thay vì tin bảng ánh xạ trong code.
+   1. PALLET ỨNG VIÊN — chọn một con, điền id vào @palletId
+      Ưu tiên: cùng category với mã trắng, có serial, chưa đi đâu cả.
    ══════════════════════════════════════════════════════════════════════ */
-DECLARE @suffix nvarchar(20) = N'_MW';   -- khớp phần trên
-DECLARE @tblProduct sysname = N'TBLPRODUCT' + @suffix;
-DECLARE @sql nvarchar(max);
+DECLARE @buoc tinyint, @lotNo nvarchar(50);
+SELECT @buoc = Buoc, @lotNo = LotNo FROM #cfg;
+DECLARE @cate int = TRY_CAST(LEFT(@lotNo, 3) AS int);
 
-SET @sql = N'
-SELECT   t.STATUS_FA          AS [STATUS_FA],
-         COUNT(*)             AS [So dong],
-         MIN(t.TMR_DATE)      AS [Som nhat],
-         MAX(t.TMR_DATE)      AS [Moi nhat]
-FROM     dbo.' + QUOTENAME(@tblProduct) + N' t
-GROUP BY t.STATUS_FA
-ORDER BY t.STATUS_FA;';
+IF @buoc = 1
+BEGIN
+    SELECT TOP 30
+            p.id                        AS [id — dien vao @palletId],
+            p.pallet_id                 AS [Ma hien tai],
+            p.category_id               AS [Cate],
+            p.detail_level              AS [Muc],
+            p.inspection_status         AS [Trang thai kiem],
+            loc.locator_code            AS [Vi tri],
+            a.map_type                  AS [Khu],
+            x.soThung                   AS [So thung],
+            x.soSerial                  AS [So serial],
+            x.cacModel                  AS [Model tren pallet]
+    FROM    wms.pallets p
+    LEFT JOIN map.locators         loc ON loc.id = p.locator_id AND loc.is_deleted = 0
+    LEFT JOIN map.warehouse_areas  a   ON a.id = loc.area_id AND a.is_deleted = 0
+    CROSS APPLY (
+        SELECT  COUNT(DISTINCT b.id)                        AS soThung,
+                COUNT(bl.id)                                AS soSerial,
+                STRING_AGG(CONVERT(nvarchar(100), bl.model), N', ') AS cacModel
+        FROM    wms.boxes b
+        LEFT JOIN wms.box_lines bl ON bl.box_id = b.id AND bl.is_deleted = 0
+                                  AND bl.serial_no IS NOT NULL
+        WHERE   b.lot_id = p.id AND b.is_deleted = 0 AND b.is_virtual = 0
+    ) x
+    WHERE   p.is_deleted = 0
+      AND   x.soSerial BETWEEN 1 AND 50          -- đủ để thử, không quá to
+      AND   p.category_id = @cate                -- cùng category với mã trắng
+      AND   NOT EXISTS (SELECT 1 FROM wms.pallet_id_issues i WHERE i.pallet_id = p.id)
+      AND   (a.map_type IS NULL OR a.map_type <> N'receiving')  -- chưa nằm ở khu nhận hàng
+    ORDER BY x.soSerial, p.id DESC;
 
-EXEC sp_executesql @sql;
+    PRINT N'1. Chon MOT dong o tren, chep cot [id] vao @palletId trong #cfg,';
+    PRINT N'   roi doi Buoc = 2 va chay lai.';
+    PRINT N'';
+    PRINT N'   Khong co dong nao? Noi long dieu kien: bo loc category, hoac';
+    PRINT N'   bo dieu kien "chua gan dong cap phat".';
+    SET NOEXEC ON;
+END
 GO
 
 /* ══════════════════════════════════════════════════════════════════════
-   8. CỘT NÀO DÙNG ĐƯỢC ĐỂ ĐÁNH DẤU "DỮ LIỆU TEST"
-      Liệt kê cột chữ mà SWMS KHÔNG đọc tới -> ghi dấu vào đó thì không
-      làm lệch nghiệp vụ. SWMS chỉ đọc:
-        tblPalletCombine* : Source_pallet, SERIAL_OUTER, sModelNo, sSerialNo,
-                            dShrinkDate, dShrinkBy, Status
-        TBLPRODUCT*       : STR_SERIAL, STR_PROCESS_FACTORY, STATUS_FA,
-                            COD_SCALE_NO, LOT_NAME, TMR_DATE
+   2 & 3. ĐỔI MÃ + GHI FILE CHUYỂN ĐỔI
    ══════════════════════════════════════════════════════════════════════ */
-DECLARE @suffix nvarchar(20) = N'_MW';   -- khớp phần trên
-DECLARE @tblCombine sysname = N'tblPalletCombine' + @suffix;
-DECLARE @tblProduct sysname = N'TBLPRODUCT' + @suffix;
+DECLARE @buoc tinyint, @docNo nvarchar(50), @lotNo nvarchar(50), @palletId bigint;
+SELECT @buoc = Buoc, @docNo = DocNo, @lotNo = LotNo, @palletId = PalletId FROM #cfg;
 
-SELECT  OBJECT_NAME(c.object_id) AS [Bang],
-        c.name                   AS [Cot chu SWMS khong doc],
-        ty.name + N'(' + CASE WHEN c.max_length = -1 THEN N'max'
-                              ELSE CAST(c.max_length / CASE WHEN ty.name LIKE N'n%' THEN 2 ELSE 1 END AS nvarchar(10))
-                         END + N')' AS [Kieu],
-        CASE WHEN c.is_nullable = 1 THEN N'NULL' ELSE N'NOT NULL' END AS [Null]
-FROM    sys.columns c
-JOIN    sys.types ty ON ty.user_type_id = c.user_type_id
-WHERE   c.object_id IN (OBJECT_ID(N'dbo.' + @tblCombine), OBJECT_ID(N'dbo.' + @tblProduct))
-  AND   ty.name IN (N'nvarchar', N'varchar', N'nchar', N'char')
-  AND   c.name NOT IN (N'Source_pallet', N'SERIAL_OUTER', N'sModelNo', N'sSerialNo',
-                       N'dShrinkBy', N'STR_SERIAL', N'STR_PROCESS_FACTORY',
-                       N'COD_SCALE_NO', N'LOT_NAME')
-ORDER BY [Bang], c.column_id;
+IF @buoc = 9 SET NOEXEC ON;     -- bước dọn nằm ở cuối file
 
+IF @palletId IS NULL
+BEGIN
+    PRINT N'DUNG LAI: chua dien @palletId. Quay lai Buoc = 1 de chon pallet.';
+    SET NOEXEC ON;
+END
+
+DECLARE @maCu nvarchar(50), @cateCu int;
+SELECT @maCu = RTRIM(p.pallet_id), @cateCu = p.category_id
+FROM   wms.pallets p WHERE p.id = @palletId AND p.is_deleted = 0;
+
+IF @maCu IS NULL
+BEGIN
+    PRINT N'DUNG LAI: khong thay pallet id = ' + CAST(@palletId AS nvarchar(20));
+    SET NOEXEC ON;
+END
+
+DECLARE @cate int = TRY_CAST(LEFT(@lotNo, 3) AS int);
+DECLARE @docId bigint, @backId bigint, @round int;
+SELECT @docId = id FROM wms.return_instructions WHERE doc_no = @docNo AND is_deleted = 0;
+SELECT @backId = f.id, @round = f.current_round FROM wms.fa_back_docs f
+WHERE  f.source_type = N'return_instruction' AND f.source_id = @docId AND f.is_deleted = 0;
+
+/* Serial đang nằm trên pallet mượn — chúng sẽ thành "serial mới sau rework" */
+DECLARE @serialMoi table (rn int IDENTITY(1,1) PRIMARY KEY, serial_no nvarchar(100));
+INSERT INTO @serialMoi (serial_no)
+SELECT   bl.serial_no
+FROM     wms.box_lines bl
+JOIN     wms.boxes b ON b.id = bl.box_id AND b.is_deleted = 0
+WHERE    b.lot_id = @palletId AND bl.is_deleted = 0 AND bl.serial_no IS NOT NULL
+GROUP BY bl.serial_no
+ORDER BY bl.serial_no;
+
+/* Serial cũ của phiếu, ghép cặp theo thứ tự */
+DECLARE @serialCu table (rn int IDENTITY(1,1) PRIMARY KEY, serial_no nvarchar(100), model nvarchar(100));
+INSERT INTO @serialCu (serial_no, model)
+SELECT   s.serial_no, s.model
+FROM     wms.return_instruction_serials s
+WHERE    s.doc_id = @docId AND s.is_deleted = 0 AND s.status = N'at_fa'
+         AND s.serial_no IS NOT NULL
+ORDER BY s.serial_no;
+
+DECLARE @nMoi int = (SELECT COUNT(*) FROM @serialMoi);
+DECLARE @nCu  int = (SELECT COUNT(*) FROM @serialCu);
+DECLARE @nCap int = CASE WHEN @nMoi < @nCu THEN @nMoi ELSE @nCu END;
+
+PRINT N'=== SE LAM GI ===';
+PRINT N'Pallet muon      : id ' + CAST(@palletId AS nvarchar(20))
+    + N', ma hien tai ' + @maCu + N', category ' + CAST(@cateCu AS nvarchar(10));
+PRINT N'Doi ma thanh     : ' + @lotNo
+    + CASE WHEN @cateCu <> @cate
+           THEN N'  (va doi category ' + CAST(@cateCu AS nvarchar(10))
+                + N' -> ' + CAST(@cate AS nvarchar(10)) + N')'
+           ELSE N'' END;
+PRINT N'Serial tren pallet: ' + CAST(@nMoi AS nvarchar(10));
+PRINT N'Serial o at_fa    : ' + CAST(@nCu AS nvarchar(10));
+PRINT N'Se ghi file chuyen doi: ' + CAST(@nCap AS nvarchar(10)) + N' cap';
 PRINT N'';
-PRINT N'=== GUI LAI CHO TOI ===';
-PRINT N'Muc 2, 3, 4 va 8 la quan trong nhat. Muc 5, 6 cho toi thay cac cot';
-PRINT N'SWMS khong doc dang mang gia tri gi de bat chuoc cho giong.';
+
+IF @nMoi = 0
+BEGIN
+    PRINT N'DUNG LAI: pallet muon khong co serial nao -> khong thu duoc gi.';
+    SET NOEXEC ON;
+END
+
+IF @nCap < @nMoi
+BEGIN
+    PRINT N'  ! Pallet co ' + CAST(@nMoi AS nvarchar(10)) + N' serial nhung chi ghep duoc '
+        + CAST(@nCap AS nvarchar(10)) + N' cap.';
+    PRINT N'    ' + CAST(@nMoi - @nCap AS nvarchar(10))
+        + N' con con lai se bi coi la KHONG HOP LE -> cong chan se chan.';
+    PRINT N'    Muon thu duong CHO QUA thi chon pallet it serial hon so con o at_fa.';
+    PRINT N'    Muon thu duong CHAN thi cu de vay — do la ca thu dung.';
+    PRINT N'';
+END
+
+IF @buoc = 2
+BEGIN
+    PRINT N'(Buoc 2) Doc ky phan tren. Doi Buoc = 3 de ghi that.';
+    SET NOEXEC ON;
+END
+
+/* ── GHI ─────────────────────────────────────────────────────────────── */
+BEGIN TRAN;
+
+/* Cất mã cũ vào note của dòng cấp phát — bước 9 đọc lại để trả về */
+UPDATE wms.pallet_id_issues
+SET    pallet_id = @palletId,
+       note      = N'TEST muon pallet · ma cu=' + @maCu + N' · cate cu=' + CAST(@cateCu AS nvarchar(10))
+WHERE  lot_no = @lotNo;
+
+UPDATE wms.pallets
+SET    pallet_id   = @lotNo,
+       category_id = @cate,
+       updated_at  = SYSDATETIME(),
+       updated_by  = N'TEST-MUON-PALLET'
+WHERE  id = @palletId;
+
+/* File chuyển đổi: serial cũ của phiếu -> serial sẵn có trên pallet mượn.
+   Đây là chỗ thay cho việc sửa box_lines. */
+INSERT INTO wms.fa_serial_conversions
+    (back_doc_id, round, batch_no, serial_old, serial_new, model,
+     pallet_id, is_deleted, created_at, created_by)
+SELECT  @backId, @round, 99,
+        c.serial_no, m.serial_no, c.model,
+        NULL, 0, SYSDATETIME(), N'TEST-MUON-PALLET'
+FROM    @serialCu c
+JOIN    @serialMoi m ON m.rn = c.rn
+WHERE   c.rn <= @nCap
+  AND   NOT EXISTS (SELECT 1 FROM wms.fa_serial_conversions x
+                    WHERE x.back_doc_id = @backId AND x.serial_new = m.serial_no
+                      AND x.is_deleted = 0);
+
+COMMIT;
+
+PRINT N'=== DA GHI ===';
+PRINT N'Pallet id ' + CAST(@palletId AS nvarchar(20)) + N' nay mang ma ' + @lotNo;
 PRINT N'';
-PRINT N'=== KHONG GHI DU LIEU THU VAO DAY ===';
-PRINT N'Foss la production. Duong sach hon:';
-PRINT N'  1. Tao DB gia lap tren may DEV, vi du FOSS_STUB_DEV, chi voi 2 bang';
-PRINT N'     ma SWMS doc toi (tblPalletCombine_* va TBLPRODUCT_*).';
-PRINT N'  2. Doi chuoi ket noi FossDb cua ban API DEV sang DB gia lap do.';
-PRINT N'  3. Ghi du lieu thu thoai mai trong do; Foss that khong bi dung toi.';
-PRINT N'Bang gia lap chi can dung cac cot SWMS doc:';
-PRINT N'  tblPalletCombine_* : Source_pallet, SERIAL_OUTER, sModelNo, sSerialNo,';
-PRINT N'                       dShrinkDate, dShrinkBy, Status';
-PRINT N'  TBLPRODUCT_*       : STR_SERIAL, STR_PROCESS_FACTORY, STATUS_FA,';
-PRINT N'                       COD_SCALE_NO, LOT_NAME, TMR_DATE';
+PRINT N'TIEP THEO:';
+PRINT N'  1. Len PDA, chuc nang chuyen vi tri.';
+PRINT N'  2. Quet ' + @lotNo + N' roi quet mot o thuoc khu Nhan hang.';
+PRINT N'  3. Ky vong:';
+PRINT N'     · Khop het serial -> CHO QUA, ghi fa_back_moves kind = return';
+PRINT N'     · Con serial thua -> CHAN, bao dung nhung con khong co trong file';
+PRINT N'  4. Doi chieu bang cau SELECT o cuoi file nay.';
+GO
+
+/* ══════════════════════════════════════════════════════════════════════
+   4. ĐỐI CHIẾU SAU KHI QUÉT
+   ══════════════════════════════════════════════════════════════════════ */
+DECLARE @lotNo nvarchar(50) = (SELECT LotNo FROM #cfg);
+
+SELECT   p.pallet_id          AS [Pallet],
+         p.inspection_status  AS [Trang thai kiem],
+         loc.locator_code     AS [Vi tri],
+         m.kind               AS [So giao nhan],
+         m.model              AS [Model],
+         m.qty                AS [SL],
+         m.moved_at           AS [Luc],
+         m.moved_by           AS [Nguoi]
+FROM        wms.pallets p
+LEFT JOIN   map.locators loc ON loc.id = p.locator_id AND loc.is_deleted = 0
+LEFT JOIN   wms.fa_back_moves m ON m.pallet_id = p.id AND m.kind = N'return'
+WHERE       RTRIM(p.pallet_id) = @lotNo AND p.is_deleted = 0
+ORDER BY    m.id;
+GO
+
+/* ══════════════════════════════════════════════════════════════════════
+   9. DỌN — trả pallet về mã cũ, xoá dữ liệu thử
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ⚠ PHẢI mở lại NOEXEC ở đây. Các mục trên bật NOEXEC ON để tự dừng, mà cờ đó
+   sống XUYÊN BATCH — không mở lại thì chính phần dọn này không bao giờ chạy,
+   tức là cái nút trả pallet về mã cũ nằm đó cho có.
+   Mở xong phải CHỐT LẠI _DEV ngay: chốt ở đầu file đã bị chính dòng này huỷ. */
+SET NOEXEC OFF;
+GO
+
+IF RIGHT(DB_NAME(), 4) <> N'_DEV'
+BEGIN
+    RAISERROR(N'DUNG LAI: phan don cung ghi du lieu, chi chay tren DB _DEV. Dang o [%s].',
+              16, 1, DB_NAME());
+    SET NOEXEC ON;
+END
+GO
+
+DECLARE @buoc tinyint, @lotNo nvarchar(50);
+SELECT @buoc = Buoc, @lotNo = LotNo FROM #cfg;
+
+IF @buoc <> 9
+BEGIN
+    PRINT N'(Muon tra pallet ve ma cu: dat Buoc = 9 roi chay lai.)';
+    SET NOEXEC ON;
+END
+
+DECLARE @palletId bigint, @note nvarchar(500);
+SELECT @palletId = i.pallet_id, @note = i.note
+FROM   wms.pallet_id_issues i WHERE i.lot_no = @lotNo;
+
+DECLARE @maCu nvarchar(50), @cateCu int;
+SET @maCu  = SUBSTRING(@note, CHARINDEX(N'ma cu=', @note) + 6,
+                       CHARINDEX(N' · cate cu=', @note) - CHARINDEX(N'ma cu=', @note) - 6);
+SET @cateCu = TRY_CAST(SUBSTRING(@note, CHARINDEX(N'cate cu=', @note) + 8, 10) AS int);
+
+IF @palletId IS NULL OR @maCu IS NULL OR @cateCu IS NULL
+BEGIN
+    PRINT N'DUNG LAI: khong doc duoc ma cu tu note cua dong cap phat.';
+    PRINT N'Note dang la: ' + ISNULL(@note, N'(rong)');
+    PRINT N'Tra tay: UPDATE wms.pallets SET pallet_id = N''<ma cu>'' WHERE id = ...';
+    SET NOEXEC ON;
+END
+
+BEGIN TRAN;
+
+DELETE FROM wms.fa_back_moves
+WHERE  pallet_id = @palletId AND kind = N'return';
+
+DELETE FROM wms.fa_serial_conversions
+WHERE  created_by = N'TEST-MUON-PALLET' AND batch_no = 99;
+
+UPDATE wms.pallets
+SET    pallet_id   = @maCu,
+       category_id = @cateCu,
+       locator_id  = NULL,
+       updated_at  = SYSDATETIME(),
+       updated_by  = N'TEST-MUON-PALLET-UNDO'
+WHERE  id = @palletId;
+
+UPDATE wms.pallet_id_issues
+SET    pallet_id = NULL,
+       note      = NULL
+WHERE  lot_no = @lotNo;
+
+COMMIT;
+
+PRINT N'=== DA TRA VE ===';
+PRINT N'Pallet id ' + CAST(@palletId AS nvarchar(20)) + N' ve lai ma ' + @maCu
+    + N', category ' + CAST(@cateCu AS nvarchar(10)) + N', vi tri da xoa.';
+PRINT N'Ma ' + @lotNo + N' tro lai la ma trang chua gan pallet.';
+GO
+
+SET NOEXEC OFF;
 GO

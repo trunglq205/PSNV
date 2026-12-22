@@ -1,163 +1,122 @@
 /* ===========================================================================
-   SOI LUỒNG TNTX — chạy sau mỗi bước test để xem hệ thống đã ghi gì
+   VÌ SAO CHUYỂN PALLET RA KHU NHẬN HÀNG MÀ KHÔNG GHI "ĐÃ GIAO FA"
 
-   CHỈ ĐỌC, không đổi gì. Chạy được trên cả CSDL không phải _DEV.
+   Cổng ReturnBackMoveGate.CheckDeliverableAsync có HAI lối ra khác nhau:
 
-   Cách dùng: đặt @DocNo = số phiếu đang test (vd N'RW-20261222-001'),
-   hoặc để NULL để xem phiếu TNTX mới nhất.
+     · Tìm thấy phiếu nhưng chưa scs_approved  -> NÉM LỖI, người quét thấy ngay
+     · Không tìm thấy phiếu nào                -> TRẢ NULL, IM LẶNG, lượt
+                                                  chuyển vẫn thành công
+
+   Chuyển được mà không báo lỗi gì = rơi vào lối thứ hai. Script này soi từng
+   điều kiện để biết đứt ở đâu.
+
+   CHỈ ĐỌC. Chạy được trên cả CSDL không phải _DEV.
    =========================================================================== */
 
 SET NOCOUNT ON;
 
-DECLARE @DocNo nvarchar(50) = NULL;   /* NULL = phieu TNTX moi nhat */
+DECLARE @PalletId char(12) = N'';   /* <-- DIEN MA PALLET 12 SO VAO DAY */
 
-DECLARE @DocId bigint =
-    (SELECT TOP 1 d.id
-     FROM   wms.return_instructions d
-     WHERE  d.is_deleted = 0
-       AND  (@DocNo IS NULL OR d.doc_no = @DocNo)
-     ORDER BY d.id DESC);
-
-IF @DocId IS NULL
+IF @PalletId = N''
 BEGIN
-    PRINT N'Khong tim thay phieu nao.';
+    PRINT N'Hay dien @PalletId o dong tren roi chay lai.';
     RETURN;
 END
 
-/* --- 0. Soat SO BANG truoc khi soi du lieu --------------------------------
-   File nay dung cac bang do 3 script schema tao ra. Thieu mot bang thi cau
-   SELECT tuong ung se nem loi 208 va ca file dung — nen bao RO thieu cai gi
-   truoc, thay vi de nguoi doc phai doan tu thong bao "Invalid object name".  */
-PRINT N'=== 0. Kiem tra bang ===';
+DECLARE @Id bigint = (SELECT TOP 1 p.id FROM wms.pallets p
+                      WHERE RTRIM(p.pallet_id) = RTRIM(@PalletId) AND p.is_deleted = 0);
 
-SELECT  CASE WHEN OBJECT_ID(N'wms.pallet_id_issues') IS NOT NULL THEN N'co'
-             WHEN OBJECT_ID(N'wms.fa_pallet_origin') IS NOT NULL
-                  THEN N'CHUA DOI TEN — chay pallet_id_cap_phat_schema.sql'
-             ELSE N'KHONG CO — chay fa_flow_schema_buoc2_6.sql'
-        END AS [wms.pallet_id_issues],
-        CASE WHEN OBJECT_ID(N'wms.fa_back_docs') IS NOT NULL THEN N'co'
-             ELSE N'KHONG CO — chay fa_back_merge_schema.sql' END AS [wms.fa_back_docs],
-        CASE WHEN OBJECT_ID(N'wms.fa_serial_conversions') IS NOT NULL THEN N'co'
-             ELSE N'KHONG CO — chay fa_flow_schema_buoc2_6.sql' END AS [wms.fa_serial_conversions];
-
-IF OBJECT_ID(N'wms.pallet_id_issues') IS NULL
-   OR OBJECT_ID(N'wms.fa_back_docs') IS NULL
-   OR OBJECT_ID(N'wms.fa_serial_conversions') IS NULL
+IF @Id IS NULL
 BEGIN
-    PRINT N'';
-    PRINT N'!!! Thieu bang — chay cac script schema con thieu o tren roi quay lai. !!!';
+    PRINT N'Khong tim thay pallet ' + @PalletId + N' (hoac da bi xoa).';
     RETURN;
 END
 
-PRINT N'   Du bang.';
+PRINT N'=== Pallet ' + @PalletId + N' (id=' + CAST(@Id AS nvarchar(20)) + N') ===';
 PRINT N'';
 
-DECLARE @Doc nvarchar(50) = (SELECT doc_no FROM wms.return_instructions WHERE id = @DocId);
-PRINT N'=== Phieu: ' + @Doc + N' (id=' + CAST(@DocId AS nvarchar(20)) + N') ===';
-PRINT N'';
-
-/* --- 1. Phiếu ------------------------------------------------------------ */
-SELECT  d.doc_no, d.goods_type, d.doc_status, d.customer,
-        d.expected_date, d.created_at, d.created_by
-FROM    wms.return_instructions d
-WHERE   d.id = @DocId;
-
-/* --- 2. Dòng chỉ thị ----------------------------------------------------- */
-/* Bang dong KHONG co cot received_qty — so da nhan suy tu SO SERIAL,
-   nen dem o day cho khop voi muc 3 ben duoi. */
-SELECT  l.line_no, l.model, l.qty AS [SL chi thi],
-        (SELECT COUNT(*) FROM wms.return_instruction_serials s2
-         WHERE s2.doc_id = l.doc_id AND s2.model = l.model
-           AND s2.is_deleted = 0) AS [SL da dang ky serial]
-FROM    wms.return_instruction_lines l
-WHERE   l.doc_id = @DocId AND l.is_deleted = 0
-ORDER BY l.line_no;
-
-/* --- 3. Sổ serial: đếm theo trạng thái ------------------------------------
-   received = còn ở kho SCS · at_fa = đang ở FA · returned = FA đã trả về
-   shipped  = đã xuất        · ng     = hỏng
-   Đây là thước đo chính của cả luồng.                                       */
-SELECT  s.status, COUNT(*) AS [So serial],
-        MIN(s.serial_no) AS [Serial dau], MAX(s.serial_no) AS [Serial cuoi]
-FROM    wms.return_instruction_serials s
-WHERE   s.doc_id = @DocId AND s.is_deleted = 0
-GROUP BY s.status
-ORDER BY s.status;
-
-/* --- 4. Luồng back: phiếu + lần hiện tại ---------------------------------- */
-SELECT  f.id AS [back_doc_id], f.current_round,
-        r.round, r.status AS [Trang thai lan],
-
-        /* "Xin bao nhieu" KHONG phai cot cua fa_back_rounds — no suy tu
-           wms.fa_back_lines. KHONG co dong nao = FA xin TOAN BO phan con o kho
-           (hien ra NULL o cot nay).                                          */
-        (SELECT SUM(bl.req_qty) FROM wms.fa_back_lines bl
-         WHERE bl.back_doc_id = r.back_doc_id AND bl.round = r.round) AS [SL xin],
-        r.requested_at, r.requested_by,
-        r.fa_approved_at, r.fa_approved_by,
-        r.scs_approved_at, r.scs_approved_by,
-        r.delivered_at, r.cancelled_at
-FROM    wms.fa_back_docs   f
-LEFT JOIN wms.fa_back_rounds r ON r.back_doc_id = f.id
-WHERE   f.source_type = N'return_instruction'
-  AND   f.source_id   = @DocId
-  AND   f.is_deleted  = 0
-ORDER BY r.round;
-
-/* --- 5. Nhật ký giao / nhận ----------------------------------------------
-   handover = SCS đưa pallet ra khu Nhận hàng
-   pickup   = FA đã kéo hàng đi
-   return   = FA trả hàng về (mục 3 ghi tự động)                             */
-SELECT  m.round, m.kind, m.lot_no, m.locator_code, m.model, m.qty,
-        m.moved_at, m.moved_by
-FROM    wms.fa_back_moves m
-JOIN    wms.fa_back_docs  f ON f.id = m.back_doc_id
-WHERE   f.source_type = N'return_instruction'
-  AND   f.source_id   = @DocId
-ORDER BY m.moved_at, m.id;
-
-/* --- 6. Chuyển đổi serial (bước 4) --------------------------------------- */
-SELECT  c.batch_no, c.serial_old, c.serial_new, c.model, c.created_at, c.created_by
-FROM    wms.fa_serial_conversions c
-JOIN    wms.fa_back_docs f ON f.id = c.back_doc_id
-WHERE   f.source_type = N'return_instruction'
-  AND   f.source_id   = @DocId
-  AND   c.is_deleted  = 0
-ORDER BY c.batch_no, c.serial_old;
-
-/* --- 7. Sổ lệch của file chuyển đổi -------------------------------------- */
-SELECT  s.batch_no, s.serial_no AS [Serial cu], s.serial_new, s.reason,
-        s.found_status, s.other_doc_no, s.scanned_at
-FROM    wms.fa_serial_mismatches s
-WHERE   s.source_type = N'return_instruction'
-  AND   s.source_id   = @DocId
-  AND   s.kind        = N'conversion'
-ORDER BY s.id DESC;
-
-/* --- 8. Pallet ID đã cấp cho phiếu này ------------------------------------
-   pallet_id NULL = đã in tem, hàng chưa về.
-   Có giá trị     = hàng đã về và ĐÃ NỐI — điều kiện để mục 3 chạy.          */
-SELECT  i.lot_no, i.kind, i.pallet_id,
-        CASE WHEN i.pallet_id IS NULL THEN N'cho hang' ELSE N'da noi' END AS [Tinh trang],
-        i.created_at, i.created_by
-FROM    wms.pallet_id_issues i
-LEFT JOIN wms.fa_back_docs f ON f.id = i.back_doc_id
-WHERE   i.is_deleted = 0
-  AND   (f.source_id = @DocId OR i.back_doc_id IS NULL)
-ORDER BY i.created_at DESC;
-
-/* --- 9. Pallet đang gắn với phiếu ----------------------------------------
-   inspection_status là chỗ hay sai nhất: hàng rework xong phải THOÁT 'ng'
-   thì mới gom vào chỉ thị xuất được.                                        */
-SELECT DISTINCT
-        p.pallet_id, p.disposition, p.inspection_status, p.stop_shipment,
-        lo.locator_code, ar.area_code, ar.map_type
-FROM    wms.return_instruction_serials s
-JOIN    wms.pallets   p  ON p.id = s.pallet_id
+/* --- 1. Pallet đang ở đâu, mang dấu gì ----------------------------------
+   Cổng chỉ chạy khi chuyển TỪ khu lưu kho SANG khu nhận hàng. Nếu map_type
+   hiện tại không phải 'receiving' thì lượt chuyển chưa tới đích.             */
+SELECT  p.pallet_id, p.disposition, p.inspection_status, p.stop_shipment,
+        lo.locator_code, ar.area_code, ar.map_type AS [Khu hien tai]
+FROM    wms.pallets p
 LEFT JOIN map.locators        lo ON lo.id = p.locator_id
 LEFT JOIN map.warehouse_areas ar ON ar.id = lo.area_id
-WHERE   s.doc_id = @DocId AND s.is_deleted = 0
-ORDER BY p.pallet_id;
+WHERE   p.id = @Id;
+
+/* --- 2. ĐIỀU KIỆN QUYẾT ĐỊNH: serial 'received' tro vao pallet nay ------
+   Đây chính là câu FindDeliverableByPalletAsync dùng. RỖNG = cổng trả null và
+   im lặng, đúng triệu chứng "chuyển xong khong thay gi".                     */
+PRINT N'';
+PRINT N'--- 2. Serial dang cho giao (status = received) tren pallet nay ---';
+
+SELECT  d.doc_no, r.status AS [Trang thai luong back], COUNT(*) AS [So serial]
+FROM    wms.return_instruction_serials s
+JOIN    wms.return_instructions d ON d.id = s.doc_id AND d.is_deleted = 0
+LEFT JOIN wms.fa_back_docs   f ON f.source_type = N'return_instruction'
+                              AND f.source_id = d.id AND f.is_deleted = 0
+LEFT JOIN wms.fa_back_rounds r ON r.back_doc_id = f.id AND r.round = f.current_round
+WHERE   s.pallet_id  = @Id
+  AND   s.status     = N'received'
+  AND   s.is_deleted = 0
+GROUP BY d.doc_no, r.status;
+
+/* --- 3. Neu muc 2 RONG: pallet nay co serial nao khong, trang thai gi? ---
+   Phan biet ba kha nang:
+     · khong dong nao       -> serial chua tro vao pallet (muc 2a chua lam,
+                               hoac tro vao pallet KHAC)
+     · co nhung 'at_fa'     -> da giao roi, khong phai chua giao
+     · co nhung 'returned'  -> FA da tra ve roi                               */
+PRINT N'';
+PRINT N'--- 3. TAT CA serial tro vao pallet nay, theo trang thai ---';
+
+SELECT  d.doc_no, s.status, COUNT(*) AS [So serial],
+        MIN(s.serial_no) AS [Serial dau]
+FROM    wms.return_instruction_serials s
+JOIN    wms.return_instructions d ON d.id = s.doc_id
+WHERE   s.pallet_id = @Id AND s.is_deleted = 0
+GROUP BY d.doc_no, s.status
+ORDER BY d.doc_no, s.status;
+
+/* --- 4. Luong back cua cac phieu lien quan -------------------------------
+   Phai la 'scs_approved' thi cong moi cho giao. Khac the -> cong NEM LOI
+   (nguoi quet se thay), khong phai im lang.                                  */
+PRINT N'';
+PRINT N'--- 4. Luong back cua phieu lien quan toi pallet nay ---';
+
+SELECT DISTINCT
+        d.doc_no, d.doc_status,
+        f.id AS [back_doc_id], f.current_round,
+        r.status AS [Trang thai lan],
+        r.requested_at, r.fa_approved_at, r.scs_approved_at
+FROM    wms.return_instruction_serials s
+JOIN    wms.return_instructions d ON d.id = s.doc_id
+LEFT JOIN wms.fa_back_docs   f ON f.source_type = N'return_instruction'
+                              AND f.source_id = d.id AND f.is_deleted = 0
+LEFT JOIN wms.fa_back_rounds r ON r.back_doc_id = f.id AND r.round = f.current_round
+WHERE   s.pallet_id = @Id AND s.is_deleted = 0;
+
+/* --- 5. So giao nhan da ghi gi cho pallet nay ---------------------------- */
+PRINT N'';
+PRINT N'--- 5. Nhat ky giao nhan cua pallet nay ---';
+
+SELECT  m.kind, m.round, m.model, m.qty, m.locator_code, m.moved_at, m.moved_by
+FROM    wms.fa_back_moves m
+WHERE   m.pallet_id = @Id
+ORDER BY m.moved_at, m.id;
+
+/* --- 6. Lich su chuyen vi tri -------------------------------------------
+   Xac nhan luot chuyen vua roi la TU khu luu kho SANG khu nhan hang, va do
+   NGUOI that bam (cong bo qua luot do job dong bo HD soft day ve).           */
+PRINT N'';
+PRINT N'--- 6. 10 su kien kho gan nhat cua pallet nay ---';
+
+SELECT TOP 10
+        e.event_at, e.event_code, e.actor, e.note
+FROM    wms.stock_events e
+WHERE   e.pallet_id = @Id
+ORDER BY e.event_at DESC, e.id DESC;
 
 PRINT N'';
 PRINT N'=== Het ===';

@@ -1,11 +1,16 @@
--- 1. Dòng kitting có LocationName/PicUser gán sẵn không
-SELECT ID, Material, LocationName, PicUser, PickedQuantity, KittingStatus, UpdatedDate, UpdatedBy
-FROM tblKittingListDetail
-WHERE ID IN (3070950, 3071213);
+ID                   Material                       LocationName                   PicUser    PickedQuantity         KittingStatus UpdatedDate             UpdatedBy
+-------------------- ------------------------------ ------------------------------ ---------- ---------------------- ------------- ----------------------- ----------
+3070950              PNYM1113ZB/AS                  NULL                           2010220    0                      0             2026-12-23 09:20:30.407 2000391
+3071213              PNYM1113ZB/AS                  NULL                           2010220    0                      0             2026-12-23 09:20:30.407 2000391
 
--- 2. Trạng thái rack và Unit của 2 vị trí
-SELECT b.Name, b.BlockID, b.Status AS BlockStatus, b.Unit,
-       b.RackID, r.Status AS RackStatus, r.PIC
-FROM tblBlock b
-LEFT JOIN tblRack r ON r.RackID = b.RackID
-WHERE b.Name IN ('2.P09G.1.09', '2.B09C.1.03');
+(2 rows affected)
+
+Name                                               BlockID              BlockStatus Unit        RackID               RackStatus PIC
+-------------------------------------------------- -------------------- ----------- ----------- -------------------- ---------- ----------
+2.B09C.1.03                                        91539                0           1           336                  0          2002135
+2.P09G.1.09                                        105376               0           1           10811                0          2010220
+
+(2 rows affected)
+
+
+Completion time: 2026-12-23T09:41:42.0503206+07:00

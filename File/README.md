@@ -244,8 +244,20 @@ GO
    go trong mau se hien thanh chu, khong thanh the.
 
    Bien thay the duoc — PHAI khop danh sach trong StopShipmentService.Fill():
-     {DocNo} {ScopeType} {ScopeValue} {Reason} {PalletCount} {PickedCount}
-     {CreatedBy} {ConfirmedBy} {RequestedBy} {Now} {Link}
+     {DocNo} {ScopeType} {ScopeValue} {PalletCount} {PickedCount} {Pallets}
+     {Reason} {ReleaseReason}
+     {CreatedBy} {ConfirmedBy} {ReleasedBy} {RequestedBy} {Now} {Link}
+
+   ⚠ MOI CON MOT NGHIA, KHONG doi theo trang thai phieu (sua 23/12):
+     {Reason}        ly do DUNG XUAT (OQC nhap luc lap phieu)
+     {ReleaseReason} ly do XIN GO    (OQC nhap luc de nghi go)
+     {ConfirmedBy}   nguoi SCS xac nhan khoa
+     {ReleasedBy}    nguoi SCS duyet go
+     {RequestedBy}   nguoi OQC de nghi go
+   Ban truoc 23/12: {Reason} tu doi thanh ReleaseReason khi phieu dang
+   pending_release, va {ConfirmedBy} tu doi thanh ReleasedBy khi phieu da
+   released. Hong vi mot bien doi nghia theo thoi diem gui mail — mail xin go
+   hien ra ly do dung xuat. Da bo phep re do.
    ======================================================================== */
 PRINT N'';
 PRINT N'### MUC 3: Su kien mail';
@@ -261,7 +273,7 @@ BEGIN
     VALUES
         (N'STOP_SHIPMENT_REQUESTED', N'SHIP', N'email.STOP_SHIPMENT_REQUESTED',
          N'OQC lap phieu Stop shipment — bao SCS vao xac nhan. Hang CHUA bi khoa o buoc nay.',
-         N'[Stop shipment] {DocNo} — cho SCS xac nhan: {ScopeType} {ScopeValue}',
+         N'[SWMS] Dừng xuất hàng {DocNo} — chờ SCS xác nhận: {ScopeType} {ScopeValue}',
          N'## Yêu cầu dừng xuất hàng' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'OQC vừa lập phiếu **{DocNo}**, đang chờ SCS xác nhận.' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'| | |' + CHAR(13) + CHAR(10)
@@ -287,7 +299,7 @@ BEGIN
     VALUES
         (N'STOP_SHIPMENT_CONFIRMED', N'SHIP', N'email.STOP_SHIPMENT_CONFIRMED',
          N'SCS xac nhan Stop shipment — hang da bi khoa. Khai them Quan li kho Jupiter vao nguoi nhan su kien nay.',
-         N'[Stop shipment] {DocNo} — DA KHOA: {ScopeType} {ScopeValue} ({PalletCount} pallet)',
+         N'[SWMS] Dừng xuất hàng {DocNo} — ĐÃ KHOÁ: {ScopeType} {ScopeValue} ({PalletCount} pallet)',
          N'## Đã dừng xuất hàng' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'Phiếu **{DocNo}** đã được SCS xác nhận. Hàng khớp phạm vi dưới đây **không xuất được** và **không chuyển sang khu vanning được**.'
          + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
@@ -317,13 +329,13 @@ BEGIN
     VALUES
         (N'STOP_SHIPMENT_RELEASE_REQUESTED', N'SHIP', N'email.STOP_SHIPMENT_RELEASE_REQUESTED',
          N'OQC xin go Stop shipment — bao SCS vao duyet. Hang VAN con khoa cho toi khi SCS duyet.',
-         N'[Stop shipment] {DocNo} — xin go, cho SCS duyet: {ScopeType} {ScopeValue}',
+         N'[SWMS] Dừng xuất hàng {DocNo} — xin gỡ, chờ SCS duyệt: {ScopeType} {ScopeValue}',
          N'## Xin gỡ dừng xuất hàng' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'OQC xin gỡ phiếu **{DocNo}**, đang chờ SCS duyệt.' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'| | |' + CHAR(13) + CHAR(10)
          + N'|---|---|' + CHAR(13) + CHAR(10)
          + N'| Phạm vi | {ScopeType} **{ScopeValue}** |' + CHAR(13) + CHAR(10)
-         + N'| Lý do xin gỡ | {Reason} |' + CHAR(13) + CHAR(10)
+         + N'| Lý do xin gỡ | {ReleaseReason} |' + CHAR(13) + CHAR(10)
          + N'| Người xin | {RequestedBy} |' + CHAR(13) + CHAR(10)
          + N'| Lúc | {Now} |' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'Hàng **vẫn đang khoá**. Chỉ khi SCS duyệt gỡ thì mới xuất được.'
@@ -343,7 +355,7 @@ BEGIN
     VALUES
         (N'STOP_SHIPMENT_RELEASED', N'SHIP', N'email.STOP_SHIPMENT_RELEASED',
          N'SCS duyet go Stop shipment — hang da mo. Khai them Quan li kho Jupiter vao nguoi nhan su kien nay.',
-         N'[Stop shipment] {DocNo} — DA GO: {ScopeType} {ScopeValue}',
+         N'[SWMS] Dừng xuất hàng {DocNo} — ĐÃ GỠ: {ScopeType} {ScopeValue}',
          N'## Đã gỡ dừng xuất hàng' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'Phiếu **{DocNo}** đã được SCS duyệt gỡ. Hàng khớp phạm vi dưới đây **xuất lại được bình thường**.'
          + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
@@ -351,7 +363,7 @@ BEGIN
          + N'|---|---|' + CHAR(13) + CHAR(10)
          + N'| Phạm vi | {ScopeType} **{ScopeValue}** |' + CHAR(13) + CHAR(10)
          + N'| Số pallet được mở | **{PalletCount}** |' + CHAR(13) + CHAR(10)
-         + N'| Người duyệt gỡ | {ConfirmedBy} |' + CHAR(13) + CHAR(10)
+         + N'| Người duyệt gỡ | {ReleasedBy} |' + CHAR(13) + CHAR(10)
          + N'| Lúc | {Now} |' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
          + N'Pallet còn khớp một phiếu Stop shipment khác thì **vẫn khoá** — gỡ phiếu này không mở những pallet đó.'
          + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)

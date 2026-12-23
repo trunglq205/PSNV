@@ -1,32 +1,10 @@
-ReceivingCardID      Location                                           Plant      Sloc       ReceivingCardDate ReceivingCardTime RCCreated               StoreDate               CurrentQuantity        Status TemporaryAreaCode Reason
--------------------- -------------------------------------------------- ---------- ---------- ----------------- ----------------- ----------------------- ----------------------- ---------------------- ------ ----------------- --------------------
-583730               2.P09G.1.09                                        VR01       11A0       2026-12-15        06:33:51          2026-12-15 06:30:00.180 2026-12-15 06:52:25.780 2000                   0      notyet            NULL
-583731               2.P09G.1.09                                        VR01       11A0       2026-12-15        06:34:02          2026-12-15 06:30:10.487 2026-12-15 06:53:55.640 40                     0      notyet            NULL
-583865               2.P09G.1.09                                        VR01       11A0       2026-12-15        12:16:21          2026-12-15 12:12:29.417 2026-12-15 13:59:09.927 222                    0      notyet            NULL
-587319               2.B09C.1.03                                        VR01       11A0       2026-12-22        06:24:14          2026-12-22 06:20:17.867 2026-12-22 06:51:31.370 880                    0      notyet            NULL
-587541               2.B09D.1.02                                        VR01       11A0       2026-12-22        12:09:14          2026-12-22 12:05:17.713 2026-12-22 12:37:41.420 1200                   0      notyet            NULL
-587825               2.B09D.1.02                                        VR01       11A0       2026-12-22        15:21:25          2026-12-22 15:17:28.977 2026-12-22 16:17:40.790 400                    0      notyet            NULL
-588013               2.B07C.1.01                                        VR01       11A0       2026-12-23        06:37:01          2026-12-23 06:33:04.247 2026-12-23 07:06:08.973 1840                   0      notyet            NULL
+-- 1. Tồn theo vị trí mà backend dùng: 2.P09G.1.09 có trong đây không
+CREATE TABLE #loc (Name nvarchar(100), Plant nvarchar(10), Sloc nvarchar(10),
+                   Material nvarchar(50), CurrentQuantity float);
+INSERT INTO #loc EXEC GetLocationAndQtyMateral;
+SELECT * FROM #loc WHERE Material = 'PNYM1113ZB/AS';
+DROP TABLE #loc;
 
-(7 rows affected)
-
-ID                   Deliverydate Category                                           Sloc       Quantity               QuantityReplace        PickedQuantity         KittingStatus KittingTypeDetail
--------------------- ------------ -------------------------------------------------- ---------- ---------------------- ---------------------- ---------------------- ------------- -----------------
-3070950              2026-12-24   DP                                                 11A0       100                    0                      0                      0             N1
-3071015              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071036              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071094              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071132              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071167              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071183              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071199              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071213              2026-12-24   DP                                                 11A0       100                    0                      0                      0             N1
-3071225              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071243              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071255              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
-3071264              2026-12-24   DP                                                 11A0       66                     0                      66                     0             N1
-
-(13 rows affected)
-
-
-Completion time: 2026-12-23T09:38:46.2065530+07:00
+-- 2. Nội dung 2 SP
+EXEC sp_helptext 'GetLocationAndQtyMateral';
+EXEC sp_helptext 'GetKittingListDetailsNew';

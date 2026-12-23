@@ -1,21 +1,32 @@
--- 1. Các RC đang tồn của mã: ngày nhận, ngày cất, vị trí, nguồn gốc
-SELECT rc.ReceivingCardID, b.Name AS Location, rc.Plant, rc.Sloc,
-       rc.ReceivingCardDate, rc.ReceivingCardTime, rc.CreatedDate AS RCCreated,
-       bl.CreatedDate AS StoreDate, rc.CurrentQuantity, rc.Status,
-       rc.TemporaryAreaCode, rc.Reason
-FROM tblReceivingCard rc
-JOIN tblBlockReceivingCard bl ON bl.ReceivingCardID = rc.ReceivingCardID AND bl.Status = 0
-JOIN tblBlock b ON b.BlockID = bl.BlockID
-WHERE rc.Material = 'PNYM1113ZB/AS' AND rc.Status = 0 AND rc.CurrentQuantity > 0
-ORDER BY rc.ReceivingCardDate, rc.ReceivingCardTime;
+ReceivingCardID      Location                                           Plant      Sloc       ReceivingCardDate ReceivingCardTime RCCreated               StoreDate               CurrentQuantity        Status TemporaryAreaCode Reason
+-------------------- -------------------------------------------------- ---------- ---------- ----------------- ----------------- ----------------------- ----------------------- ---------------------- ------ ----------------- --------------------
+583730               2.P09G.1.09                                        VR01       11A0       2026-12-15        06:33:51          2026-12-15 06:30:00.180 2026-12-15 06:52:25.780 2000                   0      notyet            NULL
+583731               2.P09G.1.09                                        VR01       11A0       2026-12-15        06:34:02          2026-12-15 06:30:10.487 2026-12-15 06:53:55.640 40                     0      notyet            NULL
+583865               2.P09G.1.09                                        VR01       11A0       2026-12-15        12:16:21          2026-12-15 12:12:29.417 2026-12-15 13:59:09.927 222                    0      notyet            NULL
+587319               2.B09C.1.03                                        VR01       11A0       2026-12-22        06:24:14          2026-12-22 06:20:17.867 2026-12-22 06:51:31.370 880                    0      notyet            NULL
+587541               2.B09D.1.02                                        VR01       11A0       2026-12-22        12:09:14          2026-12-22 12:05:17.713 2026-12-22 12:37:41.420 1200                   0      notyet            NULL
+587825               2.B09D.1.02                                        VR01       11A0       2026-12-22        15:21:25          2026-12-22 15:17:28.977 2026-12-22 16:17:40.790 400                    0      notyet            NULL
+588013               2.B07C.1.01                                        VR01       11A0       2026-12-23        06:37:01          2026-12-23 06:33:04.247 2026-12-23 07:06:08.973 1840                   0      notyet            NULL
 
--- 2. Các dòng kitting FA của mã còn chưa đủ (để xem dòng nào "chiếm" hàng 15/12 trước)
-SELECT d.ID, k.Deliverydate, d.Plant, d.Sloc, d.Quantity, d.QuantityReplace,
-       d.PickedQuantity, d.KittingStatus, d.KittingTimeType
-FROM tblKittingListDetail d
-JOIN tblKittingList k ON k.ID = d.KittingListID
-WHERE d.Material = 'PNYM1113ZB/AS'
-  AND k.KittingType = 0
-  AND d.KittingStatus = 0
-  AND k.Deliverydate <= '2026-12-24'
-ORDER BY k.Deliverydate, d.ID;
+(7 rows affected)
+
+ID                   Deliverydate Category                                           Sloc       Quantity               QuantityReplace        PickedQuantity         KittingStatus KittingTypeDetail
+-------------------- ------------ -------------------------------------------------- ---------- ---------------------- ---------------------- ---------------------- ------------- -----------------
+3070950              2026-12-24   DP                                                 11A0       100                    0                      0                      0             N1
+3071015              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071036              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071094              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071132              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071167              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071183              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071199              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071213              2026-12-24   DP                                                 11A0       100                    0                      0                      0             N1
+3071225              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071243              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071255              2026-12-24   DP                                                 11A0       100                    0                      100                    0             N1
+3071264              2026-12-24   DP                                                 11A0       66                     0                      66                     0             N1
+
+(13 rows affected)
+
+
+Completion time: 2026-12-23T09:38:46.2065530+07:00

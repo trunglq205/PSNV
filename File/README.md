@@ -1,807 +1,178 @@
----hung.ledinh
-ALTER PROCEDURE [dbo].[GetKittingListDetailsNew] 
---GetKittingListDetailsNew '2006166',null,'','','PNPG5500000ZA',null,null,null,1,0,'','','','','2026-04-16','0',null,0,'',0,1,200,null
-	@userid AS NVARCHAR(50)
-	,@KittingListID BIGINT
-	,@barcode NVARCHAR(4000)
-	,@kittingTimeType NVARCHAR(5)
-	,@material NVARCHAR(50)
-	,@startTime INT
-	,@endTime INT
-	,@isOnTheHour BIT
-	,@isJIT BIT
-	,@isKittingEnough BIT
-	,@model NVARCHAR(50)
-	,@category NVARCHAR(50)
-	,@reason NVARCHAR(50)
-	,@uploadno NVARCHAR(20)
-	,@deliverydate NVARCHAR(50)
-	,@KittingType NVARCHAR(5)
-	,@isUrgent BIT
-	,@isDay BIT
-	,@LocationName nvarchar(50)
-	,@isDownstairs BIT
-	,@PageNumber INT = 1 -- Giá trị mặc định là 1
-	,@PageSize INT = 0 -- Giá trị mặc định là 0, giả sử 0 là lấy tất cả
-	,@line nvarchar(100) = null
-AS
---BEGIN
---	DECLARE @CountQtyKitting INT;
---	DECLARE @StartRow INT;
---        -- Tính toán chỉ số bắt đầu của các bản ghi cần lấy
---        SET @StartRow = (@PageNumber - 1) * @PageSize + 1;
+/* ============================================================================
+   CHUP SERIAL TAI THOI DIEM GIAO HANG CHO FA
+   ----------------------------------------------------------------------------
+   Tao bang  wms.fa_back_move_serials.
 
---		SELECT 
---		t.PositionName
---		,t.PIC
---		,t.Material
---		,t.Plant
---		,t.Sloc
---		,t.ReceivingCardDate
---		,t.ReceivingCardTime
---		,t.CurrentQuantity
---		,t.TotalQuantity
---		,t.Unit
---		--,t.RowNum
---		INTO #TempDataLocationFIFO
---		FROM (
---		  SELECT 
---		  --top 1
---		  b.Name AS 'PositionName'
---				,r.PIC
---				,rc.ReceivingCardDate
---				,rc.ReceivingCardTime
---				,rc.CurrentQuantity
---				,rc.TotalQuantity
---				,rc.Material
---				,rc.Plant
---				,rc.Sloc
---				,b.Unit
---				--,ROW_NUMBER() OVER (PARTITION BY rc.Material, rc.Plant, rc.Sloc ORDER BY rc.ReceivingCardDate ASC) AS RowNum
---			FROM tblReceivingCard (nolock) rc 
---			INNER JOIN tblBlockReceivingCard (nolock)  brc ON rc.ReceivingCardID = brc.ReceivingCardID AND rc.STATUS = 0 AND brc.STATUS = 0 AND rc.CurrentQuantity <> 0
---			INNER JOIN tblBlock (nolock)  b ON brc.BlockID = b.BlockID AND b.STATUS = 0
---			INNER JOIN tblRack (nolock)  r ON b.RackID = r.RackID AND r.STATUS = 0
---			--- only find 1 rc to kitting
---			--where rc.Material= 
---			--Order by rc.ReceivingCardDate asc
---			) AS t
---		ORDER BY t.ReceivingCardDate ASC, Unit ASC
+   VI SAO CAN BANG NAY
+   -------------------
+   Chot 23/12: "sau khi FA giao lai cho SCS thi can verify serial, bat buoc phai
+   khop voi serial ban dau, khong co truong hop chuyen doi".
 
---		create table #TempStorageLastLot (
---		ReceivingCardID bigint,
---		PositionName nvarchar(50),
---		PIC nvarchar(50),
---		Material nvarchar(50),
---		Plant nvarchar(50),
---		Sloc nvarchar(50),
---		CreatedDate datetime)
---		 CREATE NONCLUSTERED INDEX IX_TempStorageLastLot_Material_Sloc_Plant_CreatedDate
---        ON #TempStorageLastLot (Material, Sloc, Plant, CreatedDate DESC);
---		insert INTO #TempStorageLastLot(
---		ReceivingCardID ,
---		PositionName ,
---		PIC ,
---		Material ,
---		Plant ,
---		Sloc ,
---		CreatedDate)
---		select
---		rc.ReceivingCardID,b.Name,r.PIC,rc.Material,rc.Plant,rc.Sloc,brc.CreatedDate
---		FROM 
---			tblReceivingCard (nolock)  rc
---			INNER JOIN tblBlockReceivingCard (nolock)  brc ON rc.ReceivingCardID = brc.ReceivingCardID AND brc.STATUS = 1
---			INNER JOIN tblBlock (nolock)  b ON brc.BlockID = b.BlockID AND b.STATUS = 0
---			INNER JOIN tblRack (nolock)  r ON b.RackID = r.RackID AND r.STATUS = 0;     
+   Luong TNTX co so serial (wms.return_instruction_serials) nen doi chieu duoc.
+   Luong DUNG XUAT khong co so nao: wms.fa_back_moves chi ghi model + qty.
+   Khong co ban chup thi phep so phai lay tam noi dung cac pallet DA GIAO lam
+   "ban goc", va cach do co hai lo:
 
---    ;WITH KittingCTE AS (
---        SELECT DISTINCT
---            d.ID,
---            d.KittingListID,
---            d.Material,
---            d.Quantity,
---            d.Unit,
---            d.Sloc,
---            d.Descriptions,
---            d.PickedQuantity,
---			COALESCE(NULLIF(d.LocationName, ''),ISNULL(rc.PositionName,
---			(select top 1 PositionName FROM 
---			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant  order by tep.CreatedDate desc))) AS LocationName,
---            COALESCE(NULLIF(d.PicUser, ''),
---			(select top 1 tep.PIC FROM 
---			#TempDataLocationFIFO tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant  ORDER BY tep.ReceivingCardDate ASC, tep.Unit ASC, CASE WHEN tep.CurrentQuantity < tep.TotalQuantity THEN 0 ELSE 1 END),
---			(select top 1 PIC FROM 
---			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant   order by tep.CreatedDate desc)) AS PicUser,
---            d.Barcode,
---            d.KittingStatus,
---			d.MaterialReplace,
---			d.QuantityReplace,
---            d.SupplyStatus,
---			d.IsUrgent,
---            p.KittingTimeType,
---            p.KittingType,
---            p.Model,
---            p.TIME,
---            d.Line,
---            fre.Frequency,
---            CASE 
---                WHEN CHARINDEX('PL', q.IQCPL) > 0 
---                    OR CHARINDEX('A1', q.IQCPL) > 0 
---                    OR CHARINDEX('A2', q.IQCPL) > 0 
---                THEN 'PL'
---                ELSE ''
---            END AS PL,
---            p.Plant,
---            p.Category,
---            d.Descriptions AS Reason,
---            d.PullID AS UploadNo,
---            d.ReservationNo,
---            p.Deliverydate
---			,rc.ReceivingCardDate
---			,rc.ReceivingCardTime
---			,rc.CurrentQuantity
---			,rc.TotalQuantity
---			,rc.Unit AS UnitRc
---        FROM [dbo].[tblKittingListDetail] (nolock)  d
---        INNER JOIN tblKittingList (nolock)  p ON (
---         (@isDay = 0 AND p.Deliverydate >= CONVERT(DATE,@deliverydate) OR @deliverydate = '') OR ( @isDay = 1 AND p.Deliverydate = CONVERT(DATE,@deliverydate) OR @deliverydate = '')
---        )
---        AND (
---            (@startTime IS NULL AND @endTime IS NULL)
---            OR (
---                DATEPART(HOUR, p.TIME) >= @startTime
---                AND DATEPART(HOUR, p.TIME) <= @endTime
---                AND p.TIME IS NOT NULL
---            )
---        )
---        AND (
---            @isOnTheHour IS NULL
---            OR (
---                (@isOnTheHour = 1 AND DATEPART(HOUR, p.TIME) IN (@startTime, @endTime)
---                    AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) = '00')
---                OR (@isOnTheHour = 0 AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) <> '00')
---            )
---            AND p.TIME IS NOT NULL
---        )
---        AND (
---            @kittingTimeType = '' OR p.KittingTimeType = @kittingTimeType
---        )
---        AND d.KittingListID = p.ID
---        AND (
---            @KittingListID IS NULL OR @KittingListID = p.ID
---        )
---        AND (
---            p.KittingType = @KittingType OR @KittingType IS NULL
---        )
---        AND (
---            p.Category LIKE '%' + @category + '%' OR @category = ''
---        )
---		LEFT JOIN #TempDataLocationFIFO rc ON rc.Material = d.Material AND rc.Plant = p.Plant AND rc.Sloc = d.Sloc --AND rc.RowNum = 1
---        INNER JOIN tblTypeFrequency (nolock)  fre ON p.Plant = fre.Plant
---            AND d.Material = fre.Material AND d.Sloc = fre.Sloc
---            AND (
---                @isJIT IS NULL
---                OR (@isJIT = 1 AND fre.Frequency = 'JIT')
---                OR (@isJIT = 0 AND fre.Frequency <> 'JIT')
---            )
---        LEFT JOIN tblQM (nolock) q ON p.Plant = q.Plant AND d.Material = q.Material AND (CHARINDEX('PL', q.IQCPL) > 0 
---                 OR CHARINDEX('A1', q.IQCPL) > 0 
---                 OR CHARINDEX('A2', q.IQCPL) > 0)
---		WHERE  d.STATUS <> 1  
-		
---		--UNION ALL
+     a. FA tra tren CHINH ma pallet da muon -> tap goc chua chinh no -> moi
+        serial deu "hop le". Trao mot serial trong cung mot ma pallet KHONG bi
+        bat. Day la truong hop PHO BIEN NHAT.
+     b. Phep so dua vao viec pallet da giao CON GIU box_lines cua no — mot gia
+        dinh, khong co gi bao ve.
 
---		--SELECT DISTINCT
---  --          d.ID,
---  --          d.KittingListID,
---  --          d.MaterialReplace AS Material,
---  --          d.QuantityReplace AS Quantity,
---  --          d.Unit,
---  --          d.Sloc,
---  --          d.Descriptions,
---  --          d.PickedQuantity,
---		--	COALESCE(NULLIF(d.LocationName, ''),ISNULL(rc.PositionName,(select top 1 PositionName FROM 
---		--	#TempStorageLastLot dtep where dtep.Material = d.MaterialReplace AND dtep.Sloc = d.Sloc AND dtep.Plant = p.Plant  order by dtep.CreatedDate desc))) AS LocationName,
---  --          COALESCE(NULLIF(d.PicUser, ''),
---		--	(select top 1 tep.PIC FROM 
---		--	#TempDataLocationFIFO tep where tep.Material = d.MaterialReplace AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant  ORDER BY tep.ReceivingCardDate ASC, tep.Unit ASC, CASE WHEN tep.CurrentQuantity < tep.TotalQuantity THEN 0 ELSE 1 END),
---		--	(select top 1 PIC FROM 
---		--	#TempStorageLastLot dtep where dtep.Material = d.MaterialReplace AND dtep.Sloc = d.Sloc AND dtep.Plant = p.Plant  order by dtep.CreatedDate desc)) AS PicUser,
---  --          d.Barcode,
---  --          d.KittingStatus,
---		--	d.MaterialReplace,
---		--	d.QuantityReplace,
---  --          d.SupplyStatus,
---		--	d.IsUrgent,
---  --          p.KittingTimeType,
---  --          p.KittingType,
---  --          p.Model,
---  --          p.TIME,
---  --          d.Line,
---  --          fre.Frequency,
---  --          CASE 
---  --              WHEN CHARINDEX('PL', q.IQCPL) > 0 
---  --                  OR CHARINDEX('A1', q.IQCPL) > 0 
---  --                  OR CHARINDEX('A2', q.IQCPL) > 0 
---  --              THEN 'PL'
---  --              ELSE ''
---  --          END AS PL,
---  --          p.Plant,
---  --          p.Category,
---  --          d.Descriptions AS Reason,
---  --          d.PullID AS UploadNo,
---  --          d.ReservationNo,
---  --          p.Deliverydate
---		--	,rc.ReceivingCardDate
---		--	,rc.ReceivingCardTime
---		--	,rc.CurrentQuantity
---		--	,rc.TotalQuantity
---		--	,rc.Unit AS UnitRc
---  --      FROM [dbo].[tblKittingListDetail]  d
---  --      INNER JOIN tblKittingList  p ON (
---  --         ( @isDay = 0 AND p.Deliverydate >= CONVERT(DATE,@deliverydate) OR @deliverydate = '') OR ( @isDay = 1 AND p.Deliverydate = CONVERT(DATE,@deliverydate) OR @deliverydate = '')
---  --      )
---  --      AND (
---  --          (@startTime IS NULL AND @endTime IS NULL)
---  --          OR (
---  --              DATEPART(HOUR, p.TIME) >= @startTime
---  --              AND DATEPART(HOUR, p.TIME) <= @endTime
---  --              AND p.TIME IS NOT NULL
---  --          )
---  --      )
---  --      AND (
---  --          @isOnTheHour IS NULL
---  --          OR (
---  --              (@isOnTheHour = 1 AND DATEPART(HOUR, p.TIME) IN (@startTime, @endTime)
---  --                  AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) = '00')
---  --              OR (@isOnTheHour = 0 AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) <> '00')
---  --          )
---  --          AND p.TIME IS NOT NULL
---  --      )
---  --      AND (
---  --          @kittingTimeType = '' OR p.KittingTimeType = @kittingTimeType
---  --      )
---  --      AND d.KittingListID = p.ID
---  --      AND (
---  --          @KittingListID IS NULL OR @KittingListID = p.ID
---  --      )
---  --      AND (
---  --          p.KittingType = @KittingType OR @KittingType IS NULL
---  --      )
---  --      AND (
---  --          p.Category LIKE '%' + @category + '%' OR @category = ''
---  --      )
---		--LEFT JOIN #TempDataLocationFIFO rc ON rc.Material = d.MaterialReplace AND rc.Plant = p.Plant AND rc.Sloc = d.Sloc  --AND rc.RowNum = 1
---  --      INNER JOIN tblTypeFrequency  fre ON p.Plant = fre.Plant
---  --          AND d.MaterialReplace = fre.Material AND d.Sloc = fre.Sloc
---  --          AND (
---  --              @isJIT IS NULL
---  --              OR (@isJIT = 1 AND fre.Frequency = 'JIT')
---  --              OR (@isJIT = 0 AND fre.Frequency <> 'JIT')
---  --          )
---  --      LEFT JOIN tblQM  q ON p.Plant = q.Plant AND d.MaterialReplace = q.Material AND (CHARINDEX('PL', q.IQCPL) > 0 
---  --               OR CHARINDEX('A1', q.IQCPL) > 0 
---  --               OR CHARINDEX('A2', q.IQCPL) > 0)
---  --      WHERE d.MaterialReplace IS NOT NULL AND d.STATUS <> 1
---    )
+   Bang nay dong ca hai lo: no ghi lai DUNG nhung serial da di sang FA, tai
+   dung thoi diem di, va khong doi ve sau.
 
---	SELECT * INTO #KittingResult FROM KittingCTE 
+   ----------------------------------------------------------------------------
+   AN TOAN
+   - CHI CHAY TREN CSDL _DEV. Ngoai _DEV la dung han, khong chay dong nao.
+   - @WhatIf = 1 (MAC DINH): chi IN RA se lam gi, KHONG ghi mot dong nao.
+   - Chay lai duoc nhieu lan: bang da co thi bo qua.
+   - KHONG dung toi bang nao san co. Chi THEM mot bang moi.
 
---	SELECT *,0 AS CountQtyKittingEnough  FROM (
---        SELECT *, ROW_NUMBER() OVER (PARTITION BY LocationName ORDER BY LocationName ASC) AS rn
---        FROM #KittingResult 
---    ) AS paged
---	WHERE rn BETWEEN @StartRow AND (@StartRow + @PageSize - 1) AND
---		(
---            (PicUser = @userid OR @userid IS NULL) AND (@KittingListID IS NULL OR  KittingListID = @KittingListID)
---        )
---		AND ((@isKittingEnough = 1 AND PickedQuantity <> Quantity) or (@isKittingEnough = 0))
---        AND (
---            Barcode = @barcode OR @barcode = ''
---        )
---        AND (
---            Material = @material OR @material = ''
---        )
---        AND (
---            Model LIKE '%' + @model + '%' OR @model = ''
---        )
---        AND (
---            Descriptions LIKE '%' + @reason + '%' OR @reason = ''
---        )
---        AND (
---            UploadNo LIKE '%' + @uploadno + '%' OR @uploadno = ''
---        )
---		AND (
---            LocationName = @LocationName OR @LocationName = ''
---        )
---        AND (IsUrgent = @isUrgent OR @isUrgent IS NULL)
---		AND Quantity <> 0
---		AND ((@isDownstairs = 1 AND UnitRc <= 2) OR @isDownstairs = 0)
---		ORDER BY ReceivingCardDate,UnitRc,Deliverydate ASC,Time,CASE WHEN CurrentQuantity < TotalQuantity THEN 0 ELSE 1 END
-     
---		DROP TABLE #TempStorageLastLot;
---		DROP TABLE #KittingResult;
---		DROP TABLE #TempDataLocationFIFO;
---    END
+   ⚠ DU LIEU CU: cac phieu da giao hang cho FA TRUOC khi chay script nay se
+     KHONG co ban chup. Tang nghiep vu (FaReturnGate) xu ly viec do bang cach
+     QUAY VE cach so cu khi phieu khong co dong chup nao — de khong chan oan
+     hang dang o FA. Nghia la cac phieu cu van con hai lo (a) va (b) o tren.
+     Muon het han thi phai thu hoi het hang dang o FA roi giao lai.
+   ========================================================================== */
+
+SET NOCOUNT ON;
+
+/* --- Guard _DEV ------------------------------------------------------------
+   RAISERROR KHONG nhan loi goi ham lam tham so thay the (Msg 102), nen phai
+   gan DB_NAME() vao bien truoc.                                              */
+DECLARE @db sysname = DB_NAME();
+
+IF RIGHT(@db, 4) <> N'_DEV'
 BEGIN
-	DECLARE @CountQtyKitting INT;
-	DECLARE @StartRow INT;
-        -- Tính toán chỉ số bắt đầu của các bản ghi cần lấy
-        SET @StartRow = (@PageNumber - 1) * @PageSize + 1;
-
-		SELECT 
-		t.PositionName
-		,t.PIC
-		,t.Material
-		,t.Plant
-		,t.Sloc
-		,t.ReceivingCardDate
-		,t.ReceivingCardTime
-		,t.CurrentQuantity
-		,t.TotalQuantity
-		,t.Unit
-		--,t.RowNum
-		INTO #TempDataLocationFIFO
-		FROM (
-		  SELECT 
-		  --top 1
-		  b.Name AS 'PositionName'
-				,r.PIC
-				,rc.ReceivingCardDate
-				,rc.ReceivingCardTime
-				,rc.CurrentQuantity
-				,rc.TotalQuantity
-				,rc.Material
-				,rc.Plant
-				,rc.Sloc
-				,b.Unit
-				--,ROW_NUMBER() OVER (PARTITION BY rc.Material, rc.Plant, rc.Sloc ORDER BY rc.ReceivingCardDate ASC) AS RowNum
-			FROM tblReceivingCard (nolock) rc 
-			INNER JOIN tblBlockReceivingCard (nolock)  brc ON rc.ReceivingCardID = brc.ReceivingCardID AND rc.STATUS = 0 AND brc.STATUS = 0 AND rc.CurrentQuantity <> 0
-			INNER JOIN tblBlock (nolock)  b ON brc.BlockID = b.BlockID AND b.STATUS = 0
-			INNER JOIN tblRack (nolock)  r ON b.RackID = r.RackID AND r.STATUS = 0
-			--- only find 1 rc to kitting
-			--where rc.Material= 
-			--Order by rc.ReceivingCardDate asc
-			) AS t
-		ORDER BY t.ReceivingCardDate ASC, Unit ASC
-
-		create table #TempStorageLastLot (
-		ReceivingCardID bigint,
-		PositionName nvarchar(50),
-		PIC nvarchar(50),
-		Material nvarchar(50),
-		Plant nvarchar(50),
-		Sloc nvarchar(50),
-		CreatedDate datetime)
-		 CREATE NONCLUSTERED INDEX IX_TempStorageLastLot_Material_Sloc_Plant_CreatedDate
-        ON #TempStorageLastLot (Material, Sloc, Plant, CreatedDate DESC);
-		insert INTO #TempStorageLastLot(
-		ReceivingCardID ,
-		PositionName ,
-		PIC ,
-		Material ,
-		Plant ,
-		Sloc ,
-		CreatedDate)
-		select
-		rc.ReceivingCardID,b.Name,r.PIC,rc.Material,rc.Plant,rc.Sloc,brc.CreatedDate
-		FROM 
-			tblReceivingCard (nolock)  rc
-			INNER JOIN tblBlockReceivingCard (nolock)  brc ON rc.ReceivingCardID = brc.ReceivingCardID AND brc.STATUS = 1
-			INNER JOIN tblBlock (nolock)  b ON brc.BlockID = b.BlockID AND b.STATUS = 0
-			INNER JOIN tblRack (nolock)  r ON b.RackID = r.RackID AND r.STATUS = 0;     
-
-
-		create table #TempSloc (Sloc nvarchar(50), Category nvarchar(50))
-		
-
-
-		
-		insert INTO #TempSloc(Sloc, Category) SELECT   Sloc, Category  FROM tblTypeFrequency where Category = 'NG' or Category = 'PMD'
-		
-
-
-		
-		
-
-
-		CREATE TABLE #KittingResult (
-    ID bigint,
-    KittingListID bigint,
-    Material NVARCHAR(30),
-    Quantity float,
-    Unit NVARCHAR(10),
-    Sloc NVARCHAR(10),
-    Descriptions NVARCHAR(100),
-    PickedQuantity float,
-    LocationName NVARCHAR(30),
-    PicUser NVARCHAR(10),
-    Barcode NVARCHAR(4000),
-    KittingStatus tinyint,
-    MaterialReplace NVARCHAR(30),
-    QuantityReplace float,
-    SupplyStatus tinyint,
-    IsUrgent BIT,
-    KittingTimeType nvarchar(5),
-    KittingType tinyint,
-    Model nvarchar(20),
-    TIME nvarchar(6),
-    Line nvarchar(10),
-    Frequency nvarchar(20),
-    PL NVARCHAR(10),
-    Plant nvarchar(10),
-    Category NVARCHAR(50),
-    Reason nvarchar(100),
-    UploadNo nvarchar(20),
-    ReservationNo nvarchar(50),
-    Deliverydate date,
-    ReceivingCardDate DATE,
-    ReceivingCardTime nvarchar(10),
-    CurrentQuantity float,
-    TotalQuantity float,
-    UnitRc int
-);
-
-
-
-
-			if(@KittingType = 4 )
-			begin
-			;WITH KittingCTE AS (
-        SELECT DISTINCT
-            d.ID,
-            d.KittingListID,
-            d.Material,
-            d.Quantity,
-            d.Unit,
-            d.Sloc,
-            d.Descriptions,
-            d.PickedQuantity,
-			COALESCE(NULLIF(d.LocationName, ''),ISNULL(rc.PositionName,
-			(select top 1 PositionName FROM 
-			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant  order by tep.CreatedDate desc))) AS LocationName,
-            COALESCE(NULLIF(d.PicUser, ''),
-			(select top 1 tep.PIC FROM 
-			#TempDataLocationFIFO tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant  ORDER BY tep.ReceivingCardDate ASC, tep.Unit ASC, CASE WHEN tep.CurrentQuantity < tep.TotalQuantity THEN 0 ELSE 1 END),
-			(select top 1 PIC FROM 
-			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant   order by tep.CreatedDate desc)) AS PicUser,
-            d.Barcode,
-            d.KittingStatus,
-			d.MaterialReplace,
-			d.QuantityReplace,
-            d.SupplyStatus,
-			d.IsUrgent,
-            p.KittingTimeType,
-            p.KittingType,
-            p.Model,
-            p.TIME,
-            d.Line,
-            fre.Frequency,
-            CASE 
-                WHEN CHARINDEX('PL', q.IQCPL) > 0 
-                    OR CHARINDEX('A1', q.IQCPL) > 0 
-                    OR CHARINDEX('A2', q.IQCPL) > 0 
-                THEN 'PL'
-                ELSE ''
-            END AS PL,
-            p.Plant,
-            p.Category,
-            d.Descriptions AS Reason,
-            d.PullID AS UploadNo,
-            d.ReservationNo,
-            p.Deliverydate
-			,rc.ReceivingCardDate
-			,rc.ReceivingCardTime
-			,rc.CurrentQuantity
-			,rc.TotalQuantity
-			,rc.Unit AS UnitRc
-        FROM [dbo].[tblKittingListDetail] (nolock)  d
-        INNER JOIN tblKittingList (nolock)  p ON (
-         (@isDay = 0 AND p.Deliverydate >= TRY_CONVERT(DATE,@deliverydate) OR @deliverydate = '') OR ( @isDay = 1 AND p.Deliverydate = TRY_CONVERT(DATE,@deliverydate) OR @deliverydate = '')
-        )
-        AND (
-            (@startTime IS NULL AND @endTime IS NULL)
-            OR (
-                DATEPART(HOUR, p.TIME) >= @startTime
-                AND DATEPART(HOUR, p.TIME) <= @endTime
-                AND p.TIME IS NOT NULL
-            )
-        )
-        AND (
-            @isOnTheHour IS NULL
-            OR (
-                (@isOnTheHour = 1 AND DATEPART(HOUR, p.TIME) IN (@startTime, @endTime)
-                    AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) = '00')
-                OR (@isOnTheHour = 0 AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) <> '00')
-            )
-            AND p.TIME IS NOT NULL
-        )
-        AND (
-            @kittingTimeType = '' OR @kittingTimeType IS NULL OR p.KittingTimeType = @kittingTimeType
-        )
-        AND d.KittingListID = p.ID
-        AND (
-            @KittingListID IS NULL OR @KittingListID = p.ID
-        )
-        AND (
-            p.KittingType = 3 
-        )
-        AND (
-            p.Category LIKE '%' + @category + '%' OR @category = ''
-        )
-		LEFT JOIN #TempDataLocationFIFO rc ON rc.Material = d.Material AND rc.Plant = p.Plant AND rc.Sloc = d.Sloc --AND rc.RowNum = 1
-        INNER JOIN tblTypeFrequency (nolock)  fre ON p.Plant = fre.Plant
-            AND d.Material = fre.Material AND d.Sloc = fre.Sloc
-            AND (
-                @isJIT IS NULL
-                OR (@isJIT = 1 AND fre.Frequency = 'JIT')
-                OR (@isJIT = 0 AND fre.Frequency <> 'JIT')
-            )
-        LEFT JOIN tblQM (nolock) q ON p.Plant = q.Plant AND d.Material = q.Material AND (CHARINDEX('PL', q.IQCPL) > 0 
-                 OR CHARINDEX('A1', q.IQCPL) > 0 
-                 OR CHARINDEX('A2', q.IQCPL) > 0)
-		WHERE  d.STATUS <> 1 and d.Sloc in (select Sloc from #TempSloc where Category = 'NG') ) 
-		INSERT INTO #KittingResult SELECT * FROM KittingCTE
-
-			end
-
-			else if ( @KittingType = 5)
-			begin
-			;WITH KittingCTE AS (
-        SELECT DISTINCT
-            d.ID,
-            d.KittingListID,
-            d.Material,
-            d.Quantity,
-            d.Unit,
-            d.Sloc,
-            d.Descriptions,
-            d.PickedQuantity,
-			COALESCE(NULLIF(d.LocationName, ''),ISNULL(rc.PositionName,
-			(select top 1 PositionName FROM 
-			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant  order by tep.CreatedDate desc))) AS LocationName,
-            COALESCE(NULLIF(d.PicUser, ''),
-			(select top 1 tep.PIC FROM 
-			#TempDataLocationFIFO tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant  ORDER BY tep.ReceivingCardDate ASC, tep.Unit ASC, CASE WHEN tep.CurrentQuantity < tep.TotalQuantity THEN 0 ELSE 1 END),
-			(select top 1 PIC FROM 
-			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant   order by tep.CreatedDate desc)) AS PicUser,
-            d.Barcode,
-            d.KittingStatus,
-			d.MaterialReplace,
-			d.QuantityReplace,
-            d.SupplyStatus,
-			d.IsUrgent,
-            p.KittingTimeType,
-            p.KittingType,
-            p.Model,
-            p.TIME,
-            d.Line,
-            fre.Frequency,
-            CASE 
-                WHEN CHARINDEX('PL', q.IQCPL) > 0 
-                    OR CHARINDEX('A1', q.IQCPL) > 0 
-                    OR CHARINDEX('A2', q.IQCPL) > 0 
-                THEN 'PL'
-                ELSE ''
-            END AS PL,
-            p.Plant,
-            p.Category,
-            d.Descriptions AS Reason,
-            d.PullID AS UploadNo,
-            d.ReservationNo,
-            p.Deliverydate
-			,rc.ReceivingCardDate
-			,rc.ReceivingCardTime
-			,rc.CurrentQuantity
-			,rc.TotalQuantity
-			,rc.Unit AS UnitRc
-        FROM [dbo].[tblKittingListDetail] (nolock)  d
-        INNER JOIN tblKittingList (nolock)  p ON (
-         (@isDay = 0 AND p.Deliverydate >= TRY_CONVERT(DATE,@deliverydate) OR @deliverydate = '') OR ( @isDay = 1 AND p.Deliverydate = TRY_CONVERT(DATE,@deliverydate) OR @deliverydate = '')
-        )
-        AND (
-            (@startTime IS NULL AND @endTime IS NULL)
-            OR (
-                DATEPART(HOUR, p.TIME) >= @startTime
-                AND DATEPART(HOUR, p.TIME) <= @endTime
-                AND p.TIME IS NOT NULL
-            )
-        )
-        AND (
-            @isOnTheHour IS NULL
-            OR (
-                (@isOnTheHour = 1 AND DATEPART(HOUR, p.TIME) IN (@startTime, @endTime)
-                    AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) = '00')
-                OR (@isOnTheHour = 0 AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) <> '00')
-            )
-            AND p.TIME IS NOT NULL
-        )
-        AND (
-            @kittingTimeType = '' OR @kittingTimeType IS NULL OR p.KittingTimeType = @kittingTimeType
-        )
-        AND d.KittingListID = p.ID
-        AND (
-            @KittingListID IS NULL OR @KittingListID = p.ID
-   )
-        AND (
-            p.KittingType = 3 
-        )
-        AND (
-            p.Category LIKE '%' + @category + '%' OR @category = ''
-        )
-		LEFT JOIN #TempDataLocationFIFO rc ON rc.Material = d.Material AND rc.Plant = p.Plant AND rc.Sloc = d.Sloc --AND rc.RowNum = 1
-        INNER JOIN tblTypeFrequency (nolock)  fre ON p.Plant = fre.Plant
-            AND d.Material = fre.Material AND d.Sloc = fre.Sloc
-            AND (
-                @isJIT IS NULL
-                OR (@isJIT = 1 AND fre.Frequency = 'JIT')
-                OR (@isJIT = 0 AND fre.Frequency <> 'JIT')
-            )
-        LEFT JOIN tblQM (nolock) q ON p.Plant = q.Plant AND d.Material = q.Material AND (CHARINDEX('PL', q.IQCPL) > 0 
-                 OR CHARINDEX('A1', q.IQCPL) > 0 
-                 OR CHARINDEX('A2', q.IQCPL) > 0)
-		WHERE  d.STATUS <> 1 and d.Sloc in (select Sloc from #TempSloc where Category = 'PMD') ) 
-		INSERT INTO #KittingResult SELECT * FROM KittingCTE
-			end
-
-			else
-
-
-			Print('else')
-
-			begin
-			;WITH KittingCTE AS (
-        SELECT DISTINCT
-            d.ID,
-            d.KittingListID,
-            d.Material,
-            d.Quantity,
-            d.Unit,
-            d.Sloc,
-            d.Descriptions,
-            d.PickedQuantity,
-			COALESCE(NULLIF(d.LocationName, ''),ISNULL(rc.PositionName,
-			(select top 1 PositionName FROM 
-			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant and tep.Sloc not in (select Sloc from #TempSloc)  order by tep.CreatedDate desc))) AS LocationName,
-            COALESCE(NULLIF(d.PicUser, ''),
-			(select top 1 tep.PIC FROM 
-			#TempDataLocationFIFO tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant and tep.Sloc not in (select Sloc from #TempSloc)  ORDER BY tep.ReceivingCardDate ASC, tep.Unit ASC, CASE WHEN tep.CurrentQuantity < tep.TotalQuantity THEN 0 ELSE 1 END),
-			(select top 1 PIC FROM 
-			#TempStorageLastLot tep where tep.Material = d.Material AND tep.Sloc = d.Sloc AND tep.Plant = p.Plant and tep.Sloc not in (select Sloc from #TempSloc)   order by tep.CreatedDate desc)) AS PicUser,
-            d.Barcode,
-            d.KittingStatus,
-			d.MaterialReplace,
-			d.QuantityReplace,
-            d.SupplyStatus,
-			d.IsUrgent,
-            p.KittingTimeType,
-            p.KittingType,
-            p.Model,
-            p.TIME,
-            d.Line,
-            fre.Frequency,
-            CASE 
-                WHEN CHARINDEX('PL', q.IQCPL) > 0 
-                    OR CHARINDEX('A1', q.IQCPL) > 0 
-                    OR CHARINDEX('A2', q.IQCPL) > 0 
-                THEN 'PL'
-                ELSE ''
-            END AS PL,
-            p.Plant,
-            p.Category,
-            d.Descriptions AS Reason,
-            d.PullID AS UploadNo,
-            d.ReservationNo,
-            p.Deliverydate
-			,rc.ReceivingCardDate
-			,rc.ReceivingCardTime
-			,rc.CurrentQuantity
-			,rc.TotalQuantity
-			,rc.Unit AS UnitRc
-        FROM [dbo].[tblKittingListDetail] (nolock)  d
-        INNER JOIN tblKittingList (nolock)  p ON (
-         (@isDay = 0 AND p.Deliverydate >= TRY_CONVERT(DATE,@deliverydate) OR @deliverydate = '') OR ( @isDay = 1 AND p.Deliverydate = TRY_CONVERT(DATE,@deliverydate) OR @deliverydate = '')
-        )
-        AND (
-            (@startTime IS NULL AND @endTime IS NULL)
-            OR (
-                DATEPART(HOUR, p.TIME) >= @startTime
-                AND DATEPART(HOUR, p.TIME) <= @endTime
-                AND p.TIME IS NOT NULL
-            )
-        )
-        AND (
-            @isOnTheHour IS NULL
-            OR (
-                (@isOnTheHour = 1 AND DATEPART(HOUR, p.TIME) IN (@startTime, @endTime)
-                    AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) = '00')
-                OR (@isOnTheHour = 0 AND SUBSTRING(p.TIME, CHARINDEX(':', p.TIME) + 1, LEN(p.TIME) - CHARINDEX(':', p.TIME)) <> '00')
-            )
-            AND p.TIME IS NOT NULL
-        )
-        AND (
-            @kittingTimeType = '' OR @kittingTimeType IS NULL OR p.KittingTimeType = @kittingTimeType
-        )
-        AND d.KittingListID = p.ID
-        AND (
-            @KittingListID IS NULL OR @KittingListID = p.ID
-        )
-        AND (
-            p.KittingType = @KittingType OR @KittingType IS NULL
-        )
-        AND (
-            p.Category LIKE '%' + @category + '%' OR @category = ''
-        )
-		LEFT JOIN #TempDataLocationFIFO rc ON rc.Material = d.Material AND rc.Plant = p.Plant AND rc.Sloc = d.Sloc --AND rc.RowNum = 1
-        INNER JOIN tblTypeFrequency (nolock)  fre ON p.Plant = fre.Plant
-            AND d.Material = fre.Material AND d.Sloc = fre.Sloc
-            AND (
-                @isJIT IS NULL
-                OR (@isJIT = 1 AND fre.Frequency = 'JIT')
-                OR (@isJIT = 0 AND fre.Frequency <> 'JIT')
-            )
-        LEFT JOIN tblQM (nolock) q ON p.Plant = q.Plant AND d.Material = q.Material AND (CHARINDEX('PL', q.IQCPL) > 0 
-                 OR CHARINDEX('A1', q.IQCPL) > 0 
-                 OR CHARINDEX('A2', q.IQCPL) > 0)
-		WHERE  d.STATUS <> 1 and d.Sloc not in (select Sloc from #TempSloc)  ) 
-		INSERT INTO #KittingResult  SELECT * FROM KittingCTE
-		end
-
-
-	-- ==========================================================================
-	-- [SỬA 23/12/2026] Bỏ phân trang theo vị trí (ROW_NUMBER PARTITION BY LocationName,
-	-- cắt rn <= @PageSize) vì làm mất RC cũ ở vị trí đông -> gợi ý sai FIFO.
-	-- Thay bằng: với mỗi dòng kitting, giữ RC theo FIFO đến khi đủ tổng nhu cầu
-	-- còn thiếu của mã (Material/Plant/Sloc). @PageNumber/@PageSize không còn dùng.
-	-- ==========================================================================
-	;WITH f AS (   -- áp các bộ lọc như cũ, chưa cắt
-        SELECT * FROM #KittingResult
-        WHERE ((PicUser = @userid OR @userid IS NULL) AND (@KittingListID IS NULL OR KittingListID = @KittingListID))
-          AND ((@isKittingEnough = 1 AND PickedQuantity <> Quantity) OR (@isKittingEnough = 0))
-          AND (Barcode = @barcode OR @barcode = '')
-          AND (Material = @material OR @material = '')
-          AND (Model LIKE '%' + @model + '%' OR @model = '')
-          AND (Descriptions LIKE '%' + @reason + '%' OR @reason = '')
-          AND (UploadNo LIKE '%' + @uploadno + '%' OR @uploadno = '')
-          AND (LocationName = @LocationName OR @LocationName = '')
-          AND (Line IN (SELECT value FROM STRING_SPLIT(@line, ';')) OR @line IS NULL)
-          AND (IsUrgent = @isUrgent OR @isUrgent IS NULL)
-          AND Quantity <> 0
-          AND ((@isDownstairs = 1 AND UnitRc <= 2) OR @isDownstairs = 0)
-    ),
-    need AS (      -- tổng số còn thiếu của mỗi mã / Plant / Sloc
-        SELECT Material, Plant, Sloc,
-               SUM(CASE WHEN Quantity + ISNULL(QuantityReplace, 0) - ISNULL(PickedQuantity, 0) > 0
-                        THEN Quantity + ISNULL(QuantityReplace, 0) - ISNULL(PickedQuantity, 0) ELSE 0 END) AS TotalNeed
-        FROM (SELECT DISTINCT ID, Material, Plant, Sloc, Quantity, QuantityReplace, PickedQuantity FROM f) x
-        GROUP BY Material, Plant, Sloc
-    ),
-    r AS (         -- đánh số RC theo FIFO trong từng dòng kitting, tính tồn cộng dồn phía trước
-        SELECT f.*, n.TotalNeed,
-               ROW_NUMBER() OVER (PARTITION BY f.ID
-                                  ORDER BY f.ReceivingCardDate, f.ReceivingCardTime, f.UnitRc) AS rn,
-               SUM(ISNULL(f.CurrentQuantity, 0)) OVER (PARTITION BY f.ID
-                                  ORDER BY f.ReceivingCardDate, f.ReceivingCardTime, f.UnitRc
-                                  ROWS UNBOUNDED PRECEDING) - ISNULL(f.CurrentQuantity, 0) AS StockBefore
-        FROM f
-        JOIN need n ON n.Material = f.Material AND n.Plant = f.Plant AND n.Sloc = f.Sloc
-    )
-	SELECT ID, KittingListID, Material, Quantity, Unit, Sloc, Descriptions, PickedQuantity,
-	       LocationName, PicUser, Barcode, KittingStatus, MaterialReplace, QuantityReplace,
-	       SupplyStatus, IsUrgent, KittingTimeType, KittingType, Model, TIME, Line, Frequency,
-	       PL, Plant, Category, Reason, UploadNo, ReservationNo, Deliverydate,
-	       ReceivingCardDate, ReceivingCardTime, CurrentQuantity, TotalQuantity, UnitRc,
-	       rn, 0 AS CountQtyKittingEnough
-	FROM r
-	WHERE rn = 1                       -- luôn giữ RC đầu tiên (cũ nhất) của mỗi dòng
-	   OR StockBefore < TotalNeed      -- giữ thêm RC cho đến khi đủ tổng nhu cầu của mã
-	ORDER BY ReceivingCardDate, UnitRc, Deliverydate ASC, Time,
-	         CASE WHEN CurrentQuantity < TotalQuantity THEN 0 ELSE 1 END;
-
-		DROP TABLE #TempStorageLastLot;
-		DROP TABLE #KittingResult;
-		DROP TABLE #TempDataLocationFIFO;
-		DROP TABLE #TempSloc
-    END
+    RAISERROR(N'DUNG: script nay chi duoc chay tren CSDL _DEV. Dang o [%s].',
+              16, 1, @db);
+    SET NOEXEC ON;
+END
 GO
+
+/* Bien khong song qua GO -> cau hinh di qua bang tam. */
+IF OBJECT_ID('tempdb..#cfg') IS NOT NULL DROP TABLE #cfg;
+CREATE TABLE #cfg (WhatIf bit NOT NULL);
+INSERT INTO #cfg (WhatIf) VALUES (1);     -- <<< DAT 0 DE CHAY THAT
+GO
+
+DECLARE @WhatIf bit = (SELECT TOP 1 WhatIf FROM #cfg);
+
+PRINT N'=== CHUP SERIAL LUC GIAO CHO FA ===';
+PRINT N'CSDL: ' + DB_NAME();
+PRINT N'Che do: ' + CASE WHEN @WhatIf = 1
+                         THEN N'@WhatIf = 1 — CHI IN, KHONG GHI'
+                         ELSE N'@WhatIf = 0 — GHI THAT' END;
+PRINT N'';
+
+IF OBJECT_ID('wms.fa_back_move_serials') IS NOT NULL
+BEGIN
+    PRINT N'   wms.fa_back_move_serials DA CO SAN -> bo qua.';
+    PRINT N'';
+    PRINT N'--- So dong dang co ---';
+    SELECT COUNT(*)                        AS [Tong dong],
+           COUNT(DISTINCT back_doc_id)     AS [So phieu co ban chup]
+    FROM   wms.fa_back_move_serials;
+END
+ELSE IF @WhatIf = 1
+BEGIN
+    PRINT N'   [WhatIf] SE TAO wms.fa_back_move_serials:';
+    PRINT N'            id, back_doc_id, round, pallet_id, lot_no,';
+    PRINT N'            serial_no, model, created_at, created_by';
+    PRINT N'            + pk, fk ve wms.fa_back_docs, ck serial khong rong';
+    PRINT N'            + UNIQUE (back_doc_id, serial_no)';
+    PRINT N'';
+    PRINT N'   Dat @WhatIf = 0 (dong INSERT INTO #cfg o tren) de chay that.';
+END
+ELSE
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        CREATE TABLE wms.fa_back_move_serials
+        (
+            id           bigint        IDENTITY(1,1) NOT NULL,
+
+            back_doc_id  bigint        NOT NULL,
+
+            /* Lan de nghi ma serial nay DI SANG FA LAN DAU. Chi de truy vet:
+               phep verify chi can "co trong tap cua phieu hay khong", khong
+               quan tam lan nao. Xem ghi chu o UNIQUE index ben duoi.           */
+            round        int           NOT NULL,
+
+            /* Pallet da mang serial nay sang FA. KHONG dat FK: bang nay song
+               lau hon pallet (pallet co the bi tach / gop sau do) — cung ly do
+               voi wms.fa_back_moves.                                           */
+            pallet_id    bigint        NULL,
+            lot_no       nvarchar(20)  NULL,
+
+            serial_no    nvarchar(100) NOT NULL,
+            model        nvarchar(50)  NULL,
+
+            created_at   datetime2     NOT NULL
+                CONSTRAINT df_fabms_at DEFAULT (SYSDATETIME()),
+            created_by   nvarchar(100) NULL,
+
+            CONSTRAINT pk_fa_back_move_serials PRIMARY KEY CLUSTERED (id),
+
+            CONSTRAINT fk_fabms_doc FOREIGN KEY (back_doc_id)
+                REFERENCES wms.fa_back_docs (id),
+
+            CONSTRAINT ck_fabms_serial CHECK (LEN(LTRIM(RTRIM(serial_no))) > 0)
+        );
+
+        /* MOT serial chi ghi MOT LAN cho moi phieu.
+           Vi sao khong (back_doc_id, round, serial_no): FA co the muon lai dung
+           pallet do o lan sau; khi do dong chup thu hai khong them thong tin gi
+           cho phep verify (van la "serial nay thuoc phieu nay") ma chi lam bang
+           phinh ra. Doi lai, cot `round` giu lan DAU TIEN.
+           Chi muc nay cung la chot cuoi: tang nghiep vu da loc NOT EXISTS roi,
+           nhung neu co duong nao khac ghi vao thi day chan.                    */
+        CREATE UNIQUE INDEX ux_fabms_doc_serial
+            ON wms.fa_back_move_serials (back_doc_id, serial_no);
+
+        PRINT N'   DA TAO wms.fa_back_move_serials.';
+
+        COMMIT TRANSACTION;
+        PRINT N'';
+        PRINT N'=== DA COMMIT ===';
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        PRINT N'';
+        PRINT N'!!! LOI — DA ROLLBACK, CSDL giu nguyen nhu truoc khi chay !!!';
+        PRINT N'    ' + ERROR_MESSAGE();
+        PRINT N'    (dong ' + CAST(ERROR_LINE() AS nvarchar(10)) + N')';
+        THROW;
+    END CATCH
+END
+
+PRINT N'';
+PRINT N'--- Phieu dung xuat DA giao hang cho FA ma CHUA co ban chup ---';
+PRINT N'   (nhung phieu nay van dung cach so cu -> con hai lo o dau script)';
+
+IF OBJECT_ID('wms.fa_back_move_serials') IS NULL
+    PRINT N'   [WhatIf] Chua tao bang nen chua doi chieu duoc.';
+ELSE
+    SELECT  f.id              AS [back_doc_id],
+            d.doc_no          AS [So phieu],
+            d.doc_status      AS [Trang thai],
+            COUNT(m.id)       AS [So dong giao/lay],
+            SUM(m.qty)        AS [Tong SL]
+    FROM    wms.fa_back_docs    f
+    JOIN    wms.stop_shipments  d ON d.id = f.source_id AND d.is_deleted = 0
+    JOIN    wms.fa_back_moves   m ON m.back_doc_id = f.id
+                                AND m.kind IN (N'handover', N'pickup')
+    WHERE   f.source_type = N'stop_shipment'
+      AND   f.is_deleted  = 0
+      AND   NOT EXISTS (SELECT 1 FROM wms.fa_back_move_serials s
+                        WHERE s.back_doc_id = f.id)
+    GROUP BY f.id, d.doc_no, d.doc_status
+    ORDER BY f.id;
+
+PRINT N'';
+PRINT N'=== Het ===';
+GO
+
+SET NOEXEC OFF;

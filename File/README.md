@@ -1,15 +1,6 @@
-error: The method 'createPallet' isn't defined for the type 'ReturnFaPalletRepository'. (undefined_method at [swms_finish_goods] lib\features\return_instruction\presentation\return_fa_pallet_page.dart:347)
-error: A value of type 'dynamic' can't be assigned to a variable of type 'FaPalletResult?'. (invalid_assignment at [swms_finish_goods] lib\features\return_instruction\presentation\return_fa_pallet_page.dart:359)
-error: The argument type 'dynamic' can't be assigned to the parameter type 'FaPalletResult'.  (argument_type_not_assignable at [swms_finish_goods] lib\features\return_instruction\presentation\return_fa_pallet_page.dart:369)
-error: The element type 'dynamic' can't be assigned to the map value type 'String'. (map_value_type_not_assignable at [swms_finish_goods] lib\features\return_instruction\presentation\return_fa_pallet_page.dart:375)
-error: The getter 'kitting_task_relabel_title' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\pages\kitting_task_page.dart:189)
-error: The getter 'kitting_task_relabel_message' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\pages\kitting_task_page.dart:190)
-error: The getter 'kitting_task_relabel_done' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\pages\kitting_task_page.dart:193)
-error: The getter 'kitting_task_relabel_later' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\pages\kitting_task_page.dart:194)
-error: The getter 'kitting_task_relabel_confirmed' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\pages\kitting_task_page.dart:201)
-error: The getter 'kitting_task_relabel_banner' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\pages\kitting_task_page.dart:682)
-error: The getter 'kitting_task_relabel_pending_tag' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\widgets\kitting_box_list.dart:168)
-error: The getter 'kitting_task_relabel_will_tag' isn't defined for the type 'LocaleKeys'. (undefined_getter at [swms_finish_goods] lib\features\shipment_instruction\presentation\widgets\kitting_box_list.dart:169)
-warning: The type argument(s) of the function 'run' can't be inferred. (inference_failure_on_function_invocation at [swms_finish_goods] lib\features\return_instruction\presentation\return_fa_pallet_page.dart:346)
-info: Method invocation or property access on a 'dynamic' target. (avoid_dynamic_calls at [swms_finish_goods] lib\features\return_instruction\presentation\return_fa_pallet_page.dart:375)
-info: Method invocation or property access on a 'dynamic' target. (avoid_dynamic_calls at [swms_finish_goods] lib\features\return_instruction\presentation\return_fa_pallet_page.dart:376)
+The name 'FaBackSources' does not exist in the current context
+The type or namespace name 'FaWaitingRow' could not be found (are you missing a using directive or an assembly reference?)
+The type or namespace name 'FaWaitingRow' could not be found (are you missing a using directive or an assembly reference?)
+The name 'FaBackSources' does not exist in the current context
+The type or namespace name 'FaWaitingRow' could not be found (are you missing a using directive or an assembly reference?)
+'ReturnBackFlowService' does not implement interface member 'IReturnBackFlowService.GetFaWaitingAsync(string)'. 'ReturnBackFlowService.GetFaWaitingAsync(string)' cannot implement 'IReturnBackFlowService.GetFaWaitingAsync(string)' because it does not have the matching return type of 'Task<IReadOnlyList<FaWaitingRow>>'.

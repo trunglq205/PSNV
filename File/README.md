@@ -1,75 +1,90 @@
-/* ============================================================================
-   PALLET TRONG DANH SÁCH PHẠM VI MÀ KHÔNG CÓ VỊ TRÍ — NÓ LÀ GÌ?
-   ----------------------------------------------------------------------------
-   CHỈ ĐỌC. Không có lệnh ghi nào, chạy được trên production.
+Phieu                                              PalletCode   PalletId             SiNo                 LocatorId            FaDaLay QtyConTren  KetLuan
+-------------------------------------------------- ------------ -------------------- -------------------- -------------------- ------- ----------- -------------------------------------------------------------------------------------------------------------------------
+STOP-20261224-001                                  914261014001 832                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014003 827                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014004 822                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014005 823                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014010 835                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014011 825                                       NULL                 0       8           3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014025 866                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014027 817                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014030 852                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014330 794                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014350 821                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014378 803                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014421 809                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014457 812                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261014493 813                                       NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261029004 3216                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261029017 3219                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261029021 3218                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102010 3242                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102128 3210                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102164 3211                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102363 3267                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102366 3234                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102367 3360                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102370 3287                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102372 3237                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102373 3270                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102376 3275                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102381 3205                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102382 3268                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102384 3185                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102385 3259                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102396 3248                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102397 3343                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102400 3333                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102405 3239                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102408 3236                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102412 3277                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102418 3266                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102420 3201                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102421 3263                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102423 3182                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102424 3269                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102433 3359                                      NULL                 0       6           3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102435 3282                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102436 3338                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102438 3232                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102441 3243                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102442 3284                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102448 3281                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102451 3271                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102453 3208                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102454 3265                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102456 3203                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102457 3252                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102462 3188                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102471 3283                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102472 3341                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102474 3250                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102478 3329                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102480 3222                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102481 3349                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102487 3272                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102489 3209                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102490 3251                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102493 3273                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102496 3274                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261102499 3353                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113004 3927                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113006 3844                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113030 3848                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113038 3852                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113061 3862                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113097 3935                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113100 3948                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113104 3858                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113107 3864                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113121 3928                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261113124 3931                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261201022 5572                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261201024 5573                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261201030 5575                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
+STOP-20261224-001                                  914261211313 5584                                      NULL                 0       12          3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac
 
-   Từ 24/12 danh sách phạm vi lọc bằng  ISNULL(si_no,'') <> 'CUSTOMER'  chứ
-   KHÔNG lọc theo locator, vì hai chuyện khác nhau cùng có locator rỗng:
-     · hàng xuất cho khách  -> phải rớt khỏi danh sách
-     · hàng ĐANG Ở BÊN FA   -> phải giữ  (FaPickupAsync cố ý xoá locator)
+ 
+=== Doc cot KetLuan. Nhom 1 la DUNG. Nhom 2 va 3 thi gui lai cho toi. ===
 
-   Nên một pallet không có vị trí mà vẫn nằm trong danh sách thì rơi vào MỘT
-   trong ba nhóm dưới đây. Cột [KetLuan] nói thẳng là nhóm nào.
-   ========================================================================== */
-
-SET NOCOUNT ON;
-
-SELECT  s.doc_no                AS [Phieu],
-        p.pallet_id             AS [PalletCode],
-        p.id                    AS [PalletId],
-        ISNULL(p.si_no, N'')    AS [SiNo],
-        p.locator_id            AS [LocatorId],
-
-        /* Có dòng FA đã lấy trong sổ đi lại của phiếu này không */
-        CAST(CASE WHEN EXISTS (
-                 SELECT 1
-                 FROM   wms.fa_back_moves m
-                 JOIN   wms.fa_back_docs  f ON f.id = m.back_doc_id
-                 WHERE  f.source_type = N'stop_shipment'
-                   AND  f.source_id   = s.id
-                   AND  f.is_deleted  = 0
-                   AND  m.kind        = N'pickup'
-                   AND  m.pallet_id   = p.id)
-             THEN 1 ELSE 0 END AS bit)                      AS [FaDaLay],
-
-        /* Còn thùng trên pallet không — pallet rỗng là dấu hiệu hàng đã đi */
-        ISNULL((SELECT SUM(v.qty) FROM wms.v_box_qty v
-                WHERE v.lot_id = p.id), 0)                  AS [QtyConTren],
-
-        CASE
-            WHEN EXISTS (SELECT 1
-                         FROM   wms.fa_back_moves m
-                         JOIN   wms.fa_back_docs f ON f.id = m.back_doc_id
-                         WHERE  f.source_type = N'stop_shipment'
-                           AND  f.source_id   = s.id
-                           AND  f.is_deleted  = 0
-                           AND  m.kind        = N'pickup'
-                           AND  m.pallet_id   = p.id)
-                THEN N'1. DANG O BEN FA — dung, phai giu trong danh sach'
-
-            WHEN ISNULL(p.si_no, N'') <> N''
-                THEN N'2. CO si_no nhung khong phai CUSTOMER — dang phan bo cho mot SI, '
-                   + N'hang co the da ra khoi vi tri de xep container'
-
-            ELSE N'3. KHONG vi tri, KHONG si_no, KHONG co dau FA lay — '
-               + N'can xem lai: co the job HD soft chua chay, hoac hang di bang loi khac'
-        END                                                 AS [KetLuan]
-
-FROM    wms.stop_shipments s
-JOIN    wms.pallets p
-        ON  p.is_deleted = 0
-        AND p.locator_id IS NULL
-        AND ISNULL(p.si_no, N'') <> N'CUSTOMER'
-        AND (    (s.scope_type = N'model'
-                  AND EXISTS (SELECT 1 FROM wms.v_box_qty v
-                              WHERE v.lot_id = p.id AND v.model = s.scope_value))
-             OR  (s.scope_type = N'lot_name'
-                  AND EXISTS (SELECT 1 FROM wms.boxes b
-                              WHERE b.lot_id = p.id AND b.is_deleted = 0
-                                AND b.lot_name = s.scope_value)) )
-WHERE   s.is_deleted = 0
-  AND   s.doc_status IN (N'active', N'pending_release')
-ORDER BY s.doc_no, p.pallet_id;
-
-PRINT N'';
-PRINT N'=== Doc cot KetLuan. Nhom 1 la DUNG. Nhom 2 va 3 thi gui lai cho toi. ===';
+Completion time: 2026-12-24T14:46:55.6284444+07:00

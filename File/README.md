@@ -1,97 +1,180 @@
-VendorCode           GlobalCode           STATUS
--------------------- -------------------- ------
-VE116                21037165             0
+/* ============================================================================
+   SOI VÌ SAO CỘT "SL" BẰNG 0 TRONG DIALOG DỪNG XUẤT HÀNG
+   ----------------------------------------------------------------------------
+   CHỈ ĐỌC. Không có một lệnh ghi nào, nên chạy được cả trên production.
+   Vì thế script này CỐ Ý không có chốt chặn _DEV như các script ghi khác.
+   (Lệnh INSERT/UPDATE duy nhất xuất hiện bên dưới nằm TRONG CHÚ THÍCH.)
 
-(1 row affected)
+   Cột SL đọc wms.fa_back_moves.qty. Với luồng DỪNG XUẤT HÀNG, qty được tính
+   bằng câu này lúc ghi sổ giao hàng (FaBackRepository.HandoverOnMoveAsync):
 
-Src  DANo                                               VendorCode                                         CreatedDate             Material                                           DAItem     PONo                           POItem     PlanQuantity           STATUS
----- -------------------------------------------------- -------------------------------------------------- ----------------------- -------------------------------------------------- ---------- ------------------------------ ---------- ---------------------- ------
-DA   2600000636                                         VE116                                              2026-12-23 21:26:30.320 LPP1240X990A                                       15         4500324366                     6          15                     0
-DA   2600000636                                         VE116                                              2026-12-23 21:26:30.320 LPP1240X990A                                       16         4500325526                     8          11                     0
-DA   2600000611                                         VE116                                              2026-12-11 11:27:10.773 LSS1250X1400A                                      32         4500325526                     1          20                     3
-DA   2600000611                                         VE116                                              2026-12-11 11:27:10.773 LSS1250X1400A                                      33         4500325526                     2          80                     3
-DA   2600000553                                         VE116                                              2026-10-31 16:27:19.707 LPP1240X990A                                       53         4500323873                     7          5                      3
-DA   2600000553                                         VE116                                              2026-10-31 16:27:19.707 LPP1240X990A                                       52         4500323318                     1          37                     3
-DA   2600000467                                         VE116                                              2026-09-03 12:30:56.560 LPP1240X990A                                       33         4500320611                     1          49                     3
-DA   2600000466                                         VE116                                              2026-09-03 12:30:52.223 LPP1240X990A                                       11         4500320870                     1          1                      3
-DA   2600000421                                         VE116                                              2026-08-05 15:30:53.940 LPP1240X990A                                       23         4500320326                     1          8                      3
-DA   2600000412                                         VE116                                              2026-07-31 16:30:55.167 LPP1240X990A                                       23         4500319487                     1          52                     3
-DA   2600000412                                         VE116                                              2026-07-31 16:30:55.167 LPP1240X990A                                       24         4500319773                     3          1                      3
-DA   2600000380                                         VE116                                              2026-07-08 12:30:40.287 LPP1240X990A                                       7          4500319217                     5          28                     3
-DA   2600000379                                         VE116                                              2026-07-08 12:30:40.173 LPP1240X990A                                       6          4500318685                     1          1                      3
-DA   2600000365                                         VE116                                              2026-07-01 11:31:39.820 LPP1240X990A                                       1          4500318370                     5          41                     3
-DA   2600000320                                         VE116                                              2026-06-03 12:30:57.227 LPP1240X990A                                       33         4500317681                     1          2                      3
-DA   2600000281                                         VE116                                              2026-05-13 12:30:55.697 LPP1240X990A                                       7          4500316750                     1          60                     3
-DA   2600000250                                         VE116                                              2026-05-02 14:30:56.323 LPP1240X990A                                       22         4500315551                     2          70                     3
-DA   2600000250                                         VE116                                              2026-05-02 14:30:56.323 LPP1240X990A                                       21         4500315551                     1          1                      3
-DA   2600000218                                         VE116                                              2026-04-13 10:31:08.300 LPP1240X990A                                       5          4500315242                     1          3                      0
-DA   2600000218                                         VE116                                              2026-04-10 12:31:14.783 LPP1240X990A                                       5          4500315242                     1          3                      3
-DA   2600000193                                         VE116                                              2026-04-02 16:31:48.200 LPP1240X990A                                       11         4500315023                     1          67                     3
-DA   2600000115                                         VE116                                              2026-02-23 10:30:59.537 LPP1240X990A                                       24         4500312612                     1          40                     2
-DA   2600000107                                         VE116                                              2026-02-10 23:30:57.383 LPP1240X990A                                       9          4500312520                     7          2                      3
-DA   2600000096                                         VE116                                              2026-02-10 23:30:57.040 LPP1240X990A                                       5          4500312520                     7          19                     0
-DA   2600000101                                         VE116                                              2026-02-09 09:30:50.677 LPP1240X990A                                       25         4500312520                     7          2                      0
-DA   2600000096                                         VE116                                              2026-02-06 09:31:14.500 LPP1240X990A                                       5          4500312520                     7          21                     0
-DA   2600000096                                         VE116                                              2026-02-05 17:08:49.443 LPP1240X990A                                       5          4500312520                     7          22                     3
-DA   2600000072                                         VE116                                              2026-01-30 15:30:59.600 LPP1240X990A                                       10         4500311643                     1          7                      3
-DA   2600000072                                         VE116                                              2026-01-30 15:30:59.600 LPP1240X990A                                       11         4500311643                     5          24                     3
-DA   2600000041                                         VE116                                              2026-01-16 10:31:31.203 LPP1240X990A                                       2          4500311329                     1          3                      3
-DA   2600000028                                         VE116                                              2026-01-08 16:31:18.913 LPP1240X990A                                       16         4500310223                     2          12                     3
-DA   2600000028                                         VE116                                              2026-01-08 16:31:18.913 LPP1240X990A                                       17         4500310516                     3          1                      3
-DA   2500000373                                         VE116                                              2025-06-19 15:30:25.637 LPP1240X990A                                       6          4500300927                     2          82                     3
-DA   2500000373                                         VE116                                              2025-06-19 15:30:25.637 LPP1240X990A                                       7          4500301253                     3          1                      3
-DA   2500000310                                         VE116                                              2025-05-22 09:48:04.247 LPP1240X990A                                       24         4500299468                     4          50                     0
-DA   2500000310                                         VE116                                              2025-05-22 09:48:04.247 LPP1240X990A                                       24         4500299468                     4          50                     0
-DA   2500000292                                         VE116                                              2025-05-22 09:40:23.477 LPP1240X990A                                       4          4500299215                     5          51                     0
-DA   2500000292                                         VE116                                              2025-05-22 09:40:23.477 LPP1240X990A                                       4          4500299215                     5          51                     0
-DA   2500000310                                         VE116                                              2025-05-19 16:46:51.163 LPP1240X990A                                       24         4500299468                     4          50                     2
-DA   2500000292                                         VE116                                              2025-05-12 17:38:06.837 LPP1240X990A                                       4          4500299215                     5          51                     2
-DA   2500000244                                         VE116                                              2025-04-18 15:30:38.560 LPP1240X990A                                       15         4500297655                     1          31                     3
-DA   2500000242                                         VE116                                              2025-04-17 16:30:44.357 LPP1240X990A                                       16         4500297655                     1          20                     3
-DA   2500000189                                         VE116                                              2025-03-20 15:30:22.233 LPP1240X990A                                       13         4500297041                     2          50                     2
-DA   2500000179                                         VE116                                              2025-03-14 16:31:05.313 LPP1240X990A                                       10         4500297041                     2          44                     3
-DA   2500000179                                         VE116                                              2025-03-14 16:31:05.313 LPP1240X990A                                       9          4500296769                     2          1                      3
-DA   2500000164                                         VE116                                              2025-03-10 15:31:03.067 LPP1240X990A                                       1          4500296513                     2          75                     2
-DA   2500000145                                         VE116                                              2025-02-28 16:31:06.073 LPP1240X990A                                       4          4500296513                     2          50                     3
-DA   2500000107                                         VE116                                              2025-02-12 14:31:52.383 LPP1240X990A                                       11         4500295745                     2          60                     3
-DA   2500000093                                         VE116                                              2025-02-10 14:18:14.907 LPP1240X990A                                       1          4500295745                     2          60                     1
-DA   2500000090                                         VE116                                              2025-02-08 15:31:12.213 LPP1240X990A                                       1          4500295171                     4          62                     3
-DA   2500000019                                         VE116                                              2025-01-07 17:30:42.913 LPP1240X990A                                       2          4500294577                     1          75                     3
-DA   2400000992                                         VE116                                              2024-12-31 14:30:31.180 LPP1240X990A                                       6          4500293889                     3          50                     2
-DA   2400000953                                         VE116                                              2024-12-14 12:30:23.040 LPP1240X990A                                       10         4500292889                     3          40                     3
-DA   2400000926                                         VE116                                              2024-12-07 11:31:11.070 LPP1240X990A                                       1          4500293223                     2          20                     2
-DA   2400000919                                         VE116                                              2024-12-05 16:31:18.417 LPP1240X990A                                       9          4500293223                     2          20                     1
-DA   2400000901                                         VE116                                              2024-11-30 15:31:06.400 LPP1240X990A                                       1          4500292522                     4          50                     3
-DA   2400000899                                         VE116                                              2024-11-29 16:31:26.320 LPP1240X990A                                       5          4500292522                     4          50                     0
-DA   2400000765                                         VE116                                              2024-10-11 17:30:29.640 LPP1240X990A                                       6          4500290034                     2          40                     0
-DA   2400000740                                         VE116                                              2024-10-05 15:30:23.387 LPP1240X990A                                       9          4500290034                     2          40                     0
-DA   2400000711                                         VE116                                              2024-09-27 18:29:55.033 LPP1240X990A                                       19         4500289678                     2          4                      0
-DA   2400000694                                         VE116                                              2024-09-20 16:30:14.360 LPP1240X990A                                       5          4500288594                     2          1                      0
-DA   2400000694                                         VE116                                              2024-09-20 16:30:14.360 LPP1240X990A                                       6          4500289048                     2          28                     0
-DA   2400000631                                         VE116                                              2024-08-30 15:30:09.617 LPP1240X990A                                       2          4500288227                     2          41                     0
-DA   2400000552                                         VE116                                              2024-08-06 17:06:08.760 LPP1240X990A                                       1          4500287438                     2          26                     0
-DA   2400000529                                         VE116                                              2024-07-31 16:05:46.607 LPP1240X990A                                       10         4500286752                     2          1                      0
-DA   2400000529                                         VE116                                              2024-07-31 16:05:46.607 LPP1240X990A                                       9          4500286388                     2          23                     0
-DA   2400000430                                         VE116                                              2024-06-28 17:05:35.240 LPP1240X990A                                       12         4500284926                     2          5                      0
-DA   2400000387                                         VE116                                              2024-06-10 16:05:10.777 LPP1240X990A                                       19         4500284572                     2          5                      0
-DA   2400000365                                         VE116                                              2024-06-05 17:06:17.353 LPP1240X990A                                       1          4500284144                     2          1                      0
-DA   2400000359                                         VE116                                              2024-06-03 16:06:15.250 LPP1240X990A                                       18         4500283453                     2          1                      0
-DA   2400000356                                         VE116                                              2024-06-01 15:06:16.973 LPP1240X990A                                       17         4500284144                     2          1                      1
-DA   2400000356                                         VE116                                              2024-06-01 15:06:16.973 LPP1240X990A                                       16         4500283453                     2          1                      1
-DA   2400000325                                         VE116                                              2024-05-20 15:53:35.750 LPP1240X990A                                       14         4500283083                     3          15                     0
-DA   2400000305                                         VE116                                              2024-05-13 19:53:36.893 LPP1240X990A                                       1          4500283083                     1          6                      0
-DA   2400000235                                         VE116                                              2024-04-11 11:53:20.617 LPP1240X990A                                       25         4500281287                     3          19                     0
-DA   2400000216                                         VE116                                              2024-04-03 15:05:04.980 LPP1240X990A                                       37         4500280920                     3          27                     0
-DA   2400000178                                         VE116                                              2024-03-15 16:05:46.360 LPP1240X990A                                       32         4500280205                     3          4                      0
-DA   2400000176                                         VE116                                              2024-03-14 18:05:52.977 LPP1240X990A                                       1          4500280205                     3          6                      0
-DA   2400000121                                         VE116                                              2024-03-12 17:05:17.470 LPP1240X990A                                       34         4500278742                     1          12                     0
-DA   2400000152                                         VE116                                              2024-03-11 09:06:01.690 LPP1240X990A                                       27         4500279876                     1          21                     0
-DA   2400000107                                         VE116                                              2024-02-05 16:53:40.250 LPP1240X990A                                       33         4500278392                     1          10                     0
-DA   2400000073                                         VE116                                              2024-02-05 16:53:39.907 LPP1240X990A                                       17         4500277249                     3          1                      0
-DA   2400000073                                         VE116                                              2024-02-05 16:53:39.907 LPP1240X990A                                       18         4500277249                     6          11                     0
-DA   2400000105                                         VE116                                              2024-02-03 15:53:48.087 LPP1240X990A                                       30         4500278392                     1          10                     0
+       INSERT INTO wms.fa_back_moves (... model, qty ...)
+       SELECT ..., v.model, SUM(v.qty)
+       FROM   wms.v_box_qty v
+       JOIN   wms.stop_shipments d ON d.id = @docId
+       WHERE  v.lot_id = @palletId
+         AND  (   (d.scope_type = N'model'    AND v.model   = d.scope_value)
+               OR (d.scope_type = N'lot_name' AND EXISTS (... b.lot_name = d.scope_value)) )
+       GROUP BY v.model;
 
-(84 rows affected)
+   Nếu câu đó chèn 0 dòng thì một nhánh dự phòng ghi MỘT dòng với qty = 0.
+   Vậy SL = 0 nghĩa là: tại thời điểm ghi sổ, KHÔNG model nào trên pallet khớp
+   phạm vi của phiếu. Bốn mục dưới đây tách từng vế ra để biết vế nào trượt.
+   ========================================================================== */
 
+SET NOCOUNT ON;
 
-Completion time: 2026-12-24T09:07:31.7704386+07:00
+/* ---------------------------------------------------------------------------
+   MỤC 1 — Các dòng giao nhận của phiếu DỪNG XUẤT đang có SL = 0.
+   Đây đúng là những dòng anh đang nhìn thấy trên màn.
+   --------------------------------------------------------------------------- */
+PRINT N'=== MUC 1: dong fa_back_moves cua phieu STOP co qty = 0 ===';
+
+SELECT  TOP 50
+        m.id            AS [MoveId],
+        s.doc_no        AS [Phieu],
+        s.scope_type    AS [LoaiPhamVi],
+        s.scope_value   AS [GiaTriPhamVi],
+        m.round         AS [Lan],
+        m.kind          AS [Buoc],
+        m.pallet_id     AS [PalletId],
+        m.lot_no        AS [PalletCode],
+        m.model         AS [ModelGhiTrenDong],
+        m.qty           AS [SL_dang_hien],
+        m.moved_at      AS [Luc],
+        m.moved_by      AS [Nguoi]
+FROM    wms.fa_back_moves m
+JOIN    wms.fa_back_docs  f ON f.id = m.back_doc_id
+JOIN    wms.stop_shipments s ON s.id = f.source_id
+WHERE   f.source_type = N'stop_shipment'
+  AND   f.is_deleted  = 0
+  AND   m.qty = 0
+ORDER BY m.moved_at DESC;
+
+/* ---------------------------------------------------------------------------
+   MỤC 2 — Với CHÍNH những pallet đó, tính LẠI đúng phép tính của lúc ghi sổ.
+
+   Ba con số, đọc theo thứ tự:
+     · TongQtyTrenPallet  : tổng SL thực sự đang nằm trên pallet (mọi model)
+     · QtyKhopPhamVi      : phần khớp phạm vi của phiếu — ĐÂY là con số lẽ ra
+                            phải nằm ở cột SL
+     · SoModelKhop        : có bao nhiêu model khớp phạm vi
+
+   Cách đọc:
+     · TongQtyTrenPallet = 0
+         -> pallet đang RỖNG theo wms.v_box_qty. Hàng đã bị rút khỏi pallet
+            (tách/gộp/xuất) SAU khi ghi sổ, hoặc thùng chưa về qua Foss.
+     · TongQtyTrenPallet > 0 nhưng QtyKhopPhamVi = 0
+         -> pallet CÓ hàng nhưng KHÔNG model nào khớp scope_value. So cột
+            ModelTrenPallet ở mục 3 với GiaTriPhamVi ở mục 1: thường là lệch
+            khoảng trắng, lệch hoa thường, hoặc phiếu lập theo lot_name mà
+            thùng lại không mang lot_name đó.
+     · QtyKhopPhamVi > 0 (tức là BÂY GIỜ tính ra số dương)
+         -> lúc GHI SỔ thì chưa khớp, nay mới khớp. Nghĩa là thứ tự nghiệp vụ
+            sai: sổ được ghi trước khi hàng kịp về pallet.
+   --------------------------------------------------------------------------- */
+PRINT N'';
+PRINT N'=== MUC 2: tinh lai dung phep tinh cua luc ghi so ===';
+
+;WITH loi AS (
+    SELECT DISTINCT m.pallet_id, f.source_id AS stop_id
+    FROM   wms.fa_back_moves m
+    JOIN   wms.fa_back_docs  f ON f.id = m.back_doc_id
+    WHERE  f.source_type = N'stop_shipment'
+      AND  f.is_deleted  = 0
+      AND  m.qty = 0
+)
+SELECT  s.doc_no        AS [Phieu],
+        s.scope_type    AS [LoaiPhamVi],
+        s.scope_value   AS [GiaTriPhamVi],
+        p.pallet_id     AS [PalletCode],
+        loi.pallet_id   AS [PalletId],
+
+        ISNULL((SELECT SUM(v.qty) FROM wms.v_box_qty v
+                WHERE v.lot_id = loi.pallet_id), 0)         AS [TongQtyTrenPallet],
+
+        ISNULL((SELECT SUM(v.qty)
+                FROM   wms.v_box_qty v
+                WHERE  v.lot_id = loi.pallet_id
+                  AND  (   (s.scope_type = N'model'
+                            AND v.model = s.scope_value)
+                        OR (s.scope_type = N'lot_name'
+                            AND EXISTS (SELECT 1 FROM wms.boxes b
+                                        WHERE b.id = v.box_id
+                                          AND b.is_deleted = 0
+                                          AND b.lot_name = s.scope_value))) ), 0)
+                                                            AS [QtyKhopPhamVi],
+
+        (SELECT COUNT(DISTINCT v.model)
+         FROM   wms.v_box_qty v
+         WHERE  v.lot_id = loi.pallet_id
+           AND  (   (s.scope_type = N'model' AND v.model = s.scope_value)
+                 OR (s.scope_type = N'lot_name'
+                     AND EXISTS (SELECT 1 FROM wms.boxes b
+                                 WHERE b.id = v.box_id AND b.is_deleted = 0
+                                   AND b.lot_name = s.scope_value))) )
+                                                            AS [SoModelKhop]
+FROM    loi
+JOIN    wms.stop_shipments s ON s.id = loi.stop_id
+LEFT JOIN wms.pallets p ON p.id = loi.pallet_id
+ORDER BY s.doc_no, p.pallet_id;
+
+/* ---------------------------------------------------------------------------
+   MỤC 3 — Pallet đó đang chứa những model nào, SL bao nhiêu.
+
+   Đặt cạnh GiaTriPhamVi ở mục 1 để soi bằng mắt. Cột DaiChuoi in độ dài chuỗi:
+   hai model trông y hệt nhau mà độ dài khác nhau tức là có khoảng trắng thừa —
+   thủ phạm kinh điển của kiểu "nhìn thì khớp mà máy bảo không".
+   --------------------------------------------------------------------------- */
+PRINT N'';
+PRINT N'=== MUC 3: pallet do dang chua model nao ===';
+
+;WITH loi AS (
+    SELECT DISTINCT m.pallet_id, f.source_id AS stop_id
+    FROM   wms.fa_back_moves m
+    JOIN   wms.fa_back_docs  f ON f.id = m.back_doc_id
+    WHERE  f.source_type = N'stop_shipment'
+      AND  f.is_deleted  = 0
+      AND  m.qty = 0
+)
+SELECT  s.doc_no                        AS [Phieu],
+        p.pallet_id                     AS [PalletCode],
+        v.model                         AS [ModelTrenPallet],
+        LEN(v.model)                    AS [DaiChuoi],
+        LEN(s.scope_value)              AS [DaiChuoiPhamVi],
+        SUM(v.qty)                      AS [Qty],
+        COUNT(*)                        AS [SoDongBox]
+FROM    loi
+JOIN    wms.stop_shipments s ON s.id = loi.stop_id
+LEFT JOIN wms.pallets p ON p.id = loi.pallet_id
+JOIN    wms.v_box_qty v ON v.lot_id = loi.pallet_id
+GROUP BY s.doc_no, p.pallet_id, v.model, s.scope_value
+ORDER BY s.doc_no, p.pallet_id, v.model;
+
+/* ---------------------------------------------------------------------------
+   MỤC 4 — Đối chứng: dòng của phiếu stop có SL > 0.
+
+   Rỗng tức là lỗi xảy ra với MỌI lượt -> nằm ở chính luật ghi sổ.
+   Có dòng thì so với mục 2 để tìm điểm khác nhau giữa lượt đúng và lượt sai.
+   --------------------------------------------------------------------------- */
+PRINT N'';
+PRINT N'=== MUC 4: doi chung — dong cua phieu stop co qty > 0 ===';
+
+SELECT  TOP 20
+        s.doc_no    AS [Phieu],
+        m.round     AS [Lan],
+        m.kind      AS [Buoc],
+        m.lot_no    AS [PalletCode],
+        m.model     AS [Model],
+        m.qty       AS [SL],
+        m.moved_at  AS [Luc]
+FROM    wms.fa_back_moves m
+JOIN    wms.fa_back_docs  f ON f.id = m.back_doc_id
+JOIN    wms.stop_shipments s ON s.id = f.source_id
+WHERE   f.source_type = N'stop_shipment'
+  AND   f.is_deleted  = 0
+  AND   m.qty > 0
+ORDER BY m.moved_at DESC;
+
+PRINT N'';
+PRINT N'=== XONG. Gui lai ket qua 4 muc, toi chi dung cho sua. ===';

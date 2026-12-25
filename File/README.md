@@ -1,85 +1,117 @@
---- 1. Dau phieu ---
-  doc_no       : STOP-20261225-001
-  doc_status   : active   [OK cho ca hai man]
-  pham vi      : model = VL-SWE210KLA
-  luot hien tai: 1 / scs_approved   [PDA duoc phep liet]
- 
---- 2. Tung pallet khop luat: ai thay, ai khong ---
-PalletId     Locator                                                                                              Khu                  si_no                Loai_tru        Go_le    FA_da_tich Pickup Man_de_nghi_thay PDA_liet
------------- ---------------------------------------------------------------------------------------------------- -------------------- -------------------- --------------- -------- ---------- ------ ---------------- --------
-210260922333 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922334 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922337 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922344 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922345 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922361 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922372 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922388 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210260922414 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261001041 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261001139 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261001177 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261001192 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261021032 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261021033 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261021055 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261021278 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261021279 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261021289 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261107025 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261107026 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261107027 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261107028 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261107042 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261111012 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261111097 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261111104 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261111108 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261111113 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114006 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114007 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114008 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114016 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114019 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114029 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114036 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114040 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114070 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114072 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114089 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114092 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261114184 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261121063 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261121068 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130049 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130056 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130061 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130065 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130066 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130088 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130306 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130324 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130325 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130332 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130334 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261130339 PSNV                                                                                                 receiving            CUSTOMER                                      CO                KHONG            liet
-210261130352 PSNV                                                                                                 receiving            CUSTOMER                                      khong             KHONG            KHONG
-210261204101 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261215003 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261215056 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261215199 NULL                                                                                                 NULL                 CUSTOMER             BO TICH luc tao          khong             KHONG            KHONG
-210261215235 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261215236 NULL                                                                                                 NULL                 CUSTOMER                                      khong             KHONG            KHONG
-210261223001 PSNV                                                                                                 receiving            CUSTOMER                                      khong             KHONG            KHONG
-210261223043 PSNV                                                                                                 receiving            CUSTOMER                                      khong             KHONG            KHONG
-210261223047 PSNV                                                                                                 receiving            CUSTOMER                                      khong             KHONG            KHONG
+/* ============================================================================
+   MỤC 1 (25/12) — MỘT SỰ KIỆN MAIL DÙNG CHUNG CHO CẢ BỐN LOẠI HÀNG BACK
+   ----------------------------------------------------------------------------
+   Trước đây lá thư "quản lý FA đã duyệt đề nghị back" có HAI mã sự kiện:
+     RETURN_BACK_FA_APPROVED  (tạm nhập tái xuất)
+     STOP_BACK_FA_APPROVED    (dừng xuất hàng)
+   và hàng bất thường / FA tự đề nghị thì KHÔNG có mã nào cả.
 
- 
-=== Doc ket qua ===
-  [FA_da_tich] = khong o TAT CA cac dong  -> FA chua tich con nao, hoac
-     luot do mo bang nut cu (khong ghi so). Khi do ban 25/12 KHONG siet,
-     nen PDA van liet ca phieu — dung nhu dang thay.
-  [Man_de_nghi_thay] = KHONG o moi dong    -> phieu bien khoi man de nghi.
-     Nhin cot si_no va Locator ngay ben canh de biet vi sao.
+   Từ mục 3 (24/12) cả bốn loại đi chung MỘT luồng duyệt trên MỘT màn, và người
+   nhận lá thư này luôn là quản lý SCS — cùng nhóm người, cùng một việc. Nên gộp
+   về một mã: FA_BACK_FA_APPROVED. Loại hàng nằm trong thân thư qua {GoodsType}.
 
-Completion time: 2026-12-25T10:50:20.5553263+07:00
+   ⚠ RÀNG BUỘC QUAN TRỌNG VỀ BIẾN CỦA MẪU
+   Một mẫu dùng chung thì được HAI BỘ ĐIỀN khác nhau điền: StopShipmentService
+   (phiếu dừng xuất) và ReturnBackFlowService (TNTX). Mỗi bộ chỉ biết biến của
+   nó. Mẫu dưới đây CHỈ dùng bốn biến mà CẢ HAI bộ đều có:
+       {DocNo}  {GoodsType}  {Link}  {Now}
+   Thêm biến riêng của một bên — ví dụ {ScopeValue} của phiếu dừng xuất hay
+   {ReqQty} của TNTX — thì thư gửi từ luồng kia sẽ hiện NGUYÊN CHỮ "{ScopeValue}"
+   trong thân thư. Sửa mẫu trên màn Cấu hình email thì nhớ điều này.
+
+   HAI MÃ CŨ GIỮ NGUYÊN trong CSDL: không xoá, để không mất lịch sử đã gửi.
+   Chúng chỉ không còn được dùng để gửi nữa.
+
+   CHẠY TRƯỚC KHI DEPLOY. Chưa chạy thì luồng duyệt back KHÔNG gửi thư nào —
+   dịch vụ ghi cảnh báo "chưa khai sự kiện mail" rồi bỏ qua, phiếu vẫn ghi xong.
+   ========================================================================== */
+
+/* ── CHỐT CHẶN: chỉ cho chạy trên CSDL _DEV ──────────────────────────────── */
+IF RIGHT(DB_NAME(), 4) <> N'_DEV'
+BEGIN
+    RAISERROR (N'TU CHOI: script nay chi duoc chay tren CSDL _DEV. CSDL hien tai khong phai _DEV.', 16, 1);
+    SET NOEXEC ON;
+END
+GO
+
+SET NOCOUNT ON;
+GO
+
+/* ── Tham số: @WhatIf = 1 xem trước, = 0 ghi thật ────────────────────────── */
+IF OBJECT_ID('tempdb..#cfg_fabackmail') IS NOT NULL DROP TABLE #cfg_fabackmail;
+GO
+CREATE TABLE #cfg_fabackmail (WhatIf bit NOT NULL);
+GO
+INSERT INTO #cfg_fabackmail (WhatIf) VALUES (1);   /* <<< ĐỔI THÀNH 0 ĐỂ GHI THẬT */
+GO
+
+DECLARE @WhatIf bit = (SELECT TOP 1 WhatIf FROM #cfg_fabackmail);
+
+IF @WhatIf = 1
+    PRINT N'=== CHE DO XEM TRUOC (@WhatIf = 1) — khong ghi gi ===';
+ELSE
+    PRINT N'=== CHE DO GHI THAT (@WhatIf = 0) ===';
+
+DECLARE @sort int =
+    ISNULL((SELECT MAX(sort_order) FROM mail.email_events WHERE code LIKE N'FA[_]%'), 0) + 1;
+
+IF EXISTS (SELECT 1 FROM mail.email_events WHERE code = N'FA_BACK_FA_APPROVED')
+BEGIN
+    PRINT N'   FA_BACK_FA_APPROVED da co san — bo qua, KHONG ghi de mau dang dung.';
+END
+ELSE IF @WhatIf = 1
+BEGIN
+    PRINT N'   [xem truoc] SE THEM su kien FA_BACK_FA_APPROVED voi sort_order = '
+          + CAST(@sort AS nvarchar(10));
+END
+ELSE
+BEGIN
+    INSERT INTO mail.email_events
+        (code, module, name_key, description, subject_template, body_template, is_active, sort_order)
+    VALUES
+        (N'FA_BACK_FA_APPROVED', N'SHIP', N'email.FA_BACK_FA_APPROVED',
+         N'Quan ly FA da duyet de nghi lay hang ve — bao quan ly SCS vao duyet tiep. Dung chung cho ca bon loai hang (TNTX, dung xuat, hang bat thuong, FA tu de nghi). Nguoi nhan: quan ly SCS.',
+         N'[SWMS] {GoodsType} {DocNo} — FA đã duyệt, chờ SCS duyệt',
+         N'## FA đã duyệt đề nghị lấy hàng về' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
+         + N'Quản lý FA đã duyệt đề nghị lấy hàng về của phiếu **{DocNo}** ({GoodsType}). '
+         + N'Hàng **chưa được giao** — chờ quản lý SCS duyệt thì kho mới đưa ra khu Nhận hàng.'
+         + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
+         + N'| | |' + CHAR(13) + CHAR(10)
+         + N'|---|---|' + CHAR(13) + CHAR(10)
+         + N'| Loại hàng | **{GoodsType}** |' + CHAR(13) + CHAR(10)
+         + N'| Số phiếu | **{DocNo}** |' + CHAR(13) + CHAR(10)
+         + N'| Lúc | {Now} |' + CHAR(13) + CHAR(10) + CHAR(13) + CHAR(10)
+         + N'{Link}',
+         1, @sort);
+
+    PRINT N'   + Da them FA_BACK_FA_APPROVED (sort_order = ' + CAST(@sort AS nvarchar(10)) + N').';
+END
+GO
+
+/* ── Cảnh báo người nhận ─────────────────────────────────────────────────── */
+IF NOT EXISTS (SELECT 1 FROM mail.email_config c
+               JOIN mail.email_events e ON e.id = c.event_id
+               WHERE e.code = N'FA_BACK_FA_APPROVED')
+BEGIN
+    PRINT N'';
+    PRINT N'⚠ FA_BACK_FA_APPROVED CHUA KHAI NGUOI NHAN NAO.';
+    PRINT N'  Khai o: man "FA back hang" -> nut "Cau hinh email" -> tab duy nhat.';
+    PRINT N'  Chua khai thi dich vu ghi canh bao roi BO QUA, thu khong di.';
+END
+GO
+
+/* Hai ma cu KHONG bi dung toi. Kiem lai cho chac: */
+PRINT N'';
+PRINT N'--- Hai ma cu (giu lai cho lich su, khong con dung de gui) ---';
+SELECT  e.code, e.is_active,
+        (SELECT COUNT(*) FROM mail.email_config c WHERE c.event_id = e.id) AS [So_nguoi_nhan]
+FROM    mail.email_events e
+WHERE   e.code IN (N'RETURN_BACK_FA_APPROVED', N'STOP_BACK_FA_APPROVED');
+GO
+
+IF OBJECT_ID('tempdb..#cfg_fabackmail') IS NOT NULL DROP TABLE #cfg_fabackmail;
+GO
+SET NOEXEC OFF;
+GO
+PRINT N'=== XONG ===';
+GO

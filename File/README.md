@@ -1,4 +1,1 @@
-DELETE FROM PartCard_PCB 
-WHERE Model = '2RE1UR602' 
-  AND LotNo = '270105-100195-01482'
-  AND Product_Date = '2026-05-01'
+_date.Substring(_date.IndexOf("/") + 1, 2) + "/" + Untilities.Left(_date, _date.IndexOf("/")) + "/20" + dt.Rows[i]["LotNo"].ToString().Trim().Substring(0, 2),

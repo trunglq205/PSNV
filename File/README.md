@@ -1,2 +1,3 @@
-Severity	Code	Description	Project	File	Line	Suppression State
-Error (active)	CS0102	The type 'FaPendingDocRow' already contains a definition for 'SourceType'	Swms.FinishGoods.API	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.API\Features\FaBack\IFaBackRepository.cs	327	
+error: The getter 'valueOrNull' isn't defined for the type 'AsyncValue<List<FaPendingDoc>>'. (undefined_getter at [swms_finish_goods] lib\features\return_instruction\presentation\fa_waiting_all_page.dart:191)
+warning: The type of 'e' can't be inferred; a type must be explicitly provided. (inference_failure_on_untyped_parameter at [swms_finish_goods] lib\features\return_instruction\presentation\fa_waiting_all_page.dart:263)
+info: Method invocation or property access on a 'dynamic' target. (avoid_dynamic_calls at [swms_finish_goods] lib\features\return_instruction\presentation\fa_waiting_all_page.dart:263)

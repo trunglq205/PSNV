@@ -1,22 +1,84 @@
-Severity	Code	Description	Project	File	Line	Suppression State
-Warning (active)	CS8321	The local function 'HasMine' is declared but never used	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Features\StowagePlan\Business\Models\StowageWorkspace.cs	4068	
-Warning		'FaBackHubController.Request(string, long, FaBackHubRequestBody)' hides inherited member 'ControllerBase.Request'. Use the new keyword if hiding was intended.	Swms.FinishGoods.API	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.API\Features\FaBack\FaBackHubController.cs	77	
-Warning		Possible null reference argument for parameter 'arguments' in 'LocalizedString IStringLocalizer.this[string name, params object[] arguments]'.	Swms.FinishGoods.API	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.API\Features\FaBack\FaReturnGate.cs	138	
-Warning		Possible null reference argument for parameter 'arguments' in 'LocalizedString IStringLocalizer.this[string name, params object[] arguments]'.	Swms.FinishGoods.API	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.API\Features\FaBack\FaReturnGate.cs	147	
-Warning		Possible null reference argument for parameter 'arguments' in 'LocalizedString IStringLocalizer.this[string name, params object[] arguments]'.	Swms.FinishGoods.API	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.API\Features\FaBack\FaReturnGate.cs	154	
-Warning (active)	CS8602	Dereference of a possibly null reference.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Features\ConsigneeRequirements\App\Csv\CReqCsvSchema.cs	89	
-Warning (active)	CS8321	The local function 'ByModelCount' is declared but never used	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Features\StowagePlan\Business\Models\StowageWorkspace.cs	4038	
-Warning (active)	CS8321	The local function 'MoveTopLayers' is declared but never used	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Features\StowagePlan\Business\Models\StowageWorkspace.cs	4159	
-Warning (active)	CS8321	The local function 'MoveLayersTo' is declared but never used	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Features\StowagePlan\Business\Models\StowageWorkspace.cs	4183	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Cancel" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.en.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Done.delete" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.en.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Failed" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.en.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Cancel" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.ja.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Done.delete" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.ja.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Failed" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.ja.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Cancel" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.vi.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Done.delete" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.vi.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Failed" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.vi.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Cancel" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.zh.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Done.delete" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.zh.resx	1	
-Warning (active)	MSB3568	Duplicate resource name "Inventory.Act.Failed" is not allowed, ignored.	Swms.FinishGoods.Web	D:\SWMS_FinishGood\WEB_API\src\Swms.FinishGoods.Web\Resources\SharedResource.zh.resx	1	
+using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.Options;
+using Swms.FinishGoods.Web.Components;
+using Swms.FinishGoods.Web.Extensions;
+using Swms.FinishGoods.Web.Features.TempLocMap.Endpoints;
+using Swms.FinishGoods.Web.Shared.App.Layout;
+using Swms.FinishGoods.Web.Shared.Auth;
+using Swms.FinishGoods.Web.Shared.Infrastructure.Auth;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Presentation: Razor Components (Blazor Server interactive)
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents()
+    // Bản đồ kho gửi cả trăm khối trong một lần lưu -> vượt xa mức mặc định 32 KB
+    // của SignalR, khiến circuit bị đóng giữa chừng.
+    .AddHubOptions(o => o.MaximumReceiveMessageSize = 20 * 1024 * 1024);
+
+builder.Services.AddServerSideBlazor()
+    .AddCircuitOptions(o => o.DetailedErrors = true)
+    .AddHubOptions(o => o.MaximumReceiveMessageSize = 20 * 1024 * 1024);
+
+builder.Services.AddLocalization();
+
+var supportedCultures = new[] { "vi", "en", "ja", "zh" };
+
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.SetDefaultCulture("vi")
+           .AddSupportedCultures(supportedCultures)
+           .AddSupportedUICultures(supportedCultures);
+
+    // Ưu tiên đọc culture từ cookie (do endpoint /culture/set ghi).
+    options.RequestCultureProviders.Insert(0, new CookieRequestCultureProvider());
+});
+
+builder.Services.AddScoped<PermissionState>();
+builder.Services.AddSingleton<NavRegistry>();
+builder.Services.AddFeatures(builder.Configuration, builder.Environment);
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+app.UseStaticFiles();
+
+// Áp dụng culture cho mỗi request (đặt trước routing/auth, sau static files).
+app.UseRequestLocalization(
+    app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
+
+app.UseAntiforgery();   
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapAuthCookieEndpoints();
+app.MapTempLocRefreshEndpoints();   // proxy realtime cho map (polling cùng origin)
+
+// Endpoint đổi ngôn ngữ: ghi cookie culture rồi redirect nội bộ.
+app.MapGet("/culture/set", (string culture, string redirectUri, HttpContext ctx) =>
+{
+    if (Array.IndexOf(supportedCultures, culture) >= 0)
+    {
+        ctx.Response.Cookies.Append(
+            CookieRequestCultureProvider.DefaultCookieName,
+            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
+            new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                IsEssential = true,
+                Path = "/"
+            });
+    }
+
+    return Results.LocalRedirect(string.IsNullOrEmpty(redirectUri) ? "/" : redirectUri);
+}).AllowAnonymous();
+
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+
+app.Run();

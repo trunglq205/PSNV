@@ -1,13 +1,5 @@
-using Microsoft.AspNetCore.Localization;
-using Microsoft.Extensions.Options;
-using Swms.FinishGoods.Web.Components;
-using Swms.FinishGoods.Web.Extensions;
-using Swms.FinishGoods.Web.Features.TempLocMap.Endpoints;
-using Swms.FinishGoods.Web.Shared.App.Layout;
-using Swms.FinishGoods.Web.Shared.Auth;
-using Swms.FinishGoods.Web.Shared.Infrastructure.Auth;
+https://forms.cloud.microsoft/pages/responsepage.aspx?id=1vVjSGBHiUW-nEL4LgdXOVntTQOOkgNOth6-O5VX6M5UQVdBOEtUN0UxQkNPUTE0TVpEMUg5RDc3TS4u&origin=QRCode&zarsrc=1303&utm_source=zalo&utm_medium=zalo&utm_campaign=zalo&gidzl=c0ofNBlxzoEJ6wvRk-tp9PWRhLodxFHnqXgk1_QrzIxKJ_XI_ENpAOmQhWUfu_zxZK-c0ZKHpcXFk_Fn8G&route=shorturl
 
-var builder = WebApplication.CreateBuilder(args);
 
 // Presentation: Razor Components (Blazor Server interactive)
 builder.Services.AddRazorComponents()

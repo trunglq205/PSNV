@@ -1,60 +1,114 @@
-Câu 4 — Đội mũ bảo hiểm đúng cách:
+/* ============================================================================
+   DON NHUNG DONG kind='return' GHI NHAM
+   ----------------------------------------------------------------------------
+   NGUYEN NHAN: PalletService.MoveToLocatorAsync goi FaReturnGate
+   .ApplyToPalletAsync cho MOI luot vao khu Nhan hang, ke ca luot SCS keo hang tu
+   kho ra. Ham do ghi dong kind='return' = "FA da giao pallet nay nguoc sang SCS".
+   Hau qua: danh sach "FA giao lai" hien pallet ma FA CHUA HE giao.
+   Ban sua 28/12 (gac theo faGiaoHang) chan khong cho sinh them, NHUNG khong tu
+   xoa nhung dong da ghi — day la viec cua script nay.
 
-✅ Chọn mũ đạt chuẩn chất lượng
-✅ Cài quai mũ đúng cách, vừa khít
-✅ Đội mũ cả khi đi quãng đường ngắn
+   @WhatIf = 1 (mac dinh): chi LIET KE, khong xoa gi.
+============================================================================ */
 
-Câu 5 — Mối nguy khi sử dụng điện thoại:
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
 
-✅ Nghe, gọi điện làm phân tán sự tập trung
-✅ Nhắn tin, xem màn hình làm mắt rời khỏi đường
-✅ Vừa chạy xe vừa xem bản đồ làm giảm khả năng xử lý tình huống bất ngờ
+IF RIGHT(DB_NAME(), 4) <> N'_DEV'
+BEGIN
+    RAISERROR(N'TU CHOI: script nay GHI, chi chay tren database _DEV. DB hien tai = %s', 16, 1, DB_NAME());
+    SET NOEXEC ON;
+END;
+GO
 
-Câu 6 — Sau buổi liên hoan:
+DECLARE @WhatIf     bit           = 1;
+DECLARE @sourceType NVARCHAR(30)  = N'stop_shipment';
+DECLARE @docNo      NVARCHAR(50)  = N'STOP-20261225-002';
 
-✅ Tuyệt đối không lái xe khi đã uống rượu bia
-✅ Sử dụng taxi/xe công nghệ hoặc nhờ người không uống rượu bia đưa về
-✅ Nhắc nhở, can ngăn đồng nghiệp/người thân khi họ không đủ tỉnh táo để lái xe
-✅ Chủ động nghỉ ngơi, chỉ di chuyển khi đã hoàn toàn tỉnh táo
+DECLARE @sourceId BIGINT, @backDocId BIGINT;
 
-Câu 7 — An toàn về tốc độ và khoảng cách:
+IF @sourceType = N'stop_shipment'
+    SELECT @sourceId = id FROM wms.stop_shipments     WHERE doc_no = @docNo AND is_deleted = 0;
+ELSE
+    SELECT @sourceId = id FROM wms.return_instructions WHERE doc_no = @docNo AND is_deleted = 0;
 
-✅ Không phóng nhanh, vượt ẩu, lạng lách
-✅ Giữ khoảng cách phù hợp với xe phía trước
-✅ Giảm tốc độ phù hợp với điều kiện giao thông
+SELECT @backDocId = id FROM wms.fa_back_docs
+WHERE  source_type = @sourceType AND source_id = @sourceId AND is_deleted = 0;
 
-Câu 8 — Khi trời mưa:
+/* ---- 1. TOAN BO NHAT KY GIAO NHAN CUA PHIEU ---------------------------
+   Doc theo thoi gian de thay ro: dong 'return' ghi nham thuong dung NGAY SAU
+   dong 'handover' cua cung pallet (cung mot luot SCS quet vao o khu Nhan hang),
+   trong khi mot dong 'return' THAT phai den SAU 'pickup'.                    */
+SELECT  N'1. NHAT KY' AS [muc],
+        m.id, m.round, m.kind,
+        RTRIM(p.pallet_id) AS [pallet_id],
+        m.locator_code, m.moved_at, m.moved_by,
+        CASE WHEN m.kind <> N'return' THEN N''
+             WHEN EXISTS (SELECT 1 FROM wms.fa_back_moves pk
+                          WHERE pk.back_doc_id = m.back_doc_id
+                            AND pk.pallet_id   = m.pallet_id
+                            AND pk.kind        = N'pickup'
+                            AND pk.moved_at    < m.moved_at)
+             THEN N'hop le (co pickup truoc do)'
+             ELSE N'>>> NGHI GHI NHAM (khong co pickup nao truoc do)'
+        END AS [danh_gia]
+FROM    wms.fa_back_moves m
+JOIN    wms.pallets p ON p.id = m.pallet_id
+WHERE   m.back_doc_id = @backDocId
+ORDER BY m.moved_at, m.id;
 
-✅ Đường trơn, phanh kém hiệu quả, dễ trượt bánh khi tăng ga, phanh hoặc ôm cua
-✅ Vạch sơn, nắp cống kim loại, nơi có dầu mỡ bùn đất đặc biệt trơn
-✅ Tầm nhìn giảm do mưa bụi bám kính, mắt kính
-✅ Cần giảm tốc độ, tăng khoảng cách và tránh phanh gấp
+/* ---- 2. NHUNG DONG SE BI XOA ------------------------------------------
+   Tieu chi: kind='return' MA pallet do chua he co dong 'pickup' nao TRUOC thoi
+   diem ghi. FA chua lay hang thi khong the da giao tra.                       */
+SELECT  N'2. SE XOA' AS [muc],
+        m.id, m.round, RTRIM(p.pallet_id) AS [pallet_id], m.moved_at, m.moved_by
+FROM    wms.fa_back_moves m
+JOIN    wms.pallets p ON p.id = m.pallet_id
+WHERE   m.back_doc_id = @backDocId
+  AND   m.kind = N'return'
+  AND   NOT EXISTS (SELECT 1 FROM wms.fa_back_moves pk
+                    WHERE pk.back_doc_id = m.back_doc_id
+                      AND pk.pallet_id   = m.pallet_id
+                      AND pk.kind        = N'pickup'
+                      AND pk.moved_at    < m.moved_at)
+ORDER BY m.moved_at;
 
-Câu 9 — Di chuyển tại cổng công ty và bãi đỗ xe:
+IF @WhatIf = 1
+BEGIN
+    PRINT N'=== CHE DO XEM TRUOC (@WhatIf = 1) — khong xoa gi ===';
+    PRINT N'Doc ky phan 2 roi dat @WhatIf = 0 de xoa that.';
+    RETURN;
+END;
 
-✅ Giảm tốc độ khi vào cổng và bãi xe
-✅ Quan sát người đi bộ
-✅ Xếp xe đúng vị trí quy định
+BEGIN TRY
+    BEGIN TRAN;
 
-Câu 10 — Vi phạm giao thông cần nói KHÔNG:
+    /* KHONG dung toi wms.fa_back_move_serials.
+       Bang do khoa theo (back_doc_id, round, pallet_id) va KHONG co cot kind,
+       nen khong the biet ban chup nao thuoc dong 'return' ghi nham va ban chup
+       nao thuoc luot 'handover' hop le cua cung pallet trong cung luot. Xoa theo
+       khoa do la xoa nham ca ban chup dung. Ban chup serial luc giao van con gia
+       tri du dong 'return' bi go, nen de nguyen la lua chon dung. */
 
-✅ Vượt đèn đỏ
-✅ Đi ngược chiều
-✅ Leo lên vỉa hè
-✅ Chở quá số người quy định
+    DELETE m
+    FROM   wms.fa_back_moves m
+    WHERE  m.back_doc_id = @backDocId
+      AND  m.kind = N'return'
+      AND  NOT EXISTS (SELECT 1 FROM wms.fa_back_moves pk
+                       WHERE pk.back_doc_id = m.back_doc_id
+                         AND pk.pallet_id   = m.pallet_id
+                         AND pk.kind        = N'pickup'
+                         AND pk.moved_at    < m.moved_at);
+    PRINT N'   - Da xoa ' + CAST(@@ROWCOUNT AS nvarchar(10)) + N' dong return ghi nham.';
 
-Câu 11 — Nguyên nhân dễ dẫn đến tai nạn:
+    COMMIT;
+    PRINT N'=== XONG ===';
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK;
+    THROW;
+END CATCH;
+GO
 
-✅ Mất tập trung do điện thoại
-✅ Chủ quan, nghĩ rằng "mình đi quen đường"
-✅ Vội vàng, vi phạm quy tắc giao thông
-
-Câu 12 — Gặp đèn tín hiệu giao thông:
-
-✅ Đèn đỏ: dừng xe trước vạch dừng
-✅ Đèn vàng: giảm tốc độ và dừng lại trước vạch nếu có thể dừng an toàn
-✅ Đèn xanh: vẫn quan sát xung quanh trước khi đi qua giao lộ
-
-Câu 13 — Khi muốn rẽ hoặc chuyển làn (chọn 1):
-
-✅ Bật tín hiệu báo rẽ sớm, quan sát phía sau và hai bên, đảm bảo an toàn rồi mới chuyển hướng
+SET NOEXEC OFF;
+GO

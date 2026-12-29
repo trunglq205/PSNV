@@ -1,76 +1,60 @@
-https://forms.cloud.microsoft/pages/responsepage.aspx?id=1vVjSGBHiUW-nEL4LgdXOVntTQOOkgNOth6-O5VX6M5UQVdBOEtUN0UxQkNPUTE0TVpEMUg5RDc3TS4u&origin=QRCode&zarsrc=1303&utm_source=zalo&utm_medium=zalo&utm_campaign=zalo&gidzl=c0ofNBlxzoEJ6wvRk-tp9PWRhLodxFHnqXgk1_QrzIxKJ_XI_ENpAOmQhWUfu_zxZK-c0ZKHpcXFk_Fn8G&route=shorturl
+Câu 4 — Đội mũ bảo hiểm đúng cách:
 
+✅ Chọn mũ đạt chuẩn chất lượng
+✅ Cài quai mũ đúng cách, vừa khít
+✅ Đội mũ cả khi đi quãng đường ngắn
 
-// Presentation: Razor Components (Blazor Server interactive)
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents()
-    // Bản đồ kho gửi cả trăm khối trong một lần lưu -> vượt xa mức mặc định 32 KB
-    // của SignalR, khiến circuit bị đóng giữa chừng.
-    .AddHubOptions(o => o.MaximumReceiveMessageSize = 20 * 1024 * 1024);
+Câu 5 — Mối nguy khi sử dụng điện thoại:
 
-builder.Services.AddServerSideBlazor()
-    .AddCircuitOptions(o => o.DetailedErrors = true)
-    .AddHubOptions(o => o.MaximumReceiveMessageSize = 20 * 1024 * 1024);
+✅ Nghe, gọi điện làm phân tán sự tập trung
+✅ Nhắn tin, xem màn hình làm mắt rời khỏi đường
+✅ Vừa chạy xe vừa xem bản đồ làm giảm khả năng xử lý tình huống bất ngờ
 
-builder.Services.AddLocalization();
+Câu 6 — Sau buổi liên hoan:
 
-var supportedCultures = new[] { "vi", "en", "ja", "zh" };
+✅ Tuyệt đối không lái xe khi đã uống rượu bia
+✅ Sử dụng taxi/xe công nghệ hoặc nhờ người không uống rượu bia đưa về
+✅ Nhắc nhở, can ngăn đồng nghiệp/người thân khi họ không đủ tỉnh táo để lái xe
+✅ Chủ động nghỉ ngơi, chỉ di chuyển khi đã hoàn toàn tỉnh táo
 
-builder.Services.Configure<RequestLocalizationOptions>(options =>
-{
-    options.SetDefaultCulture("vi")
-           .AddSupportedCultures(supportedCultures)
-           .AddSupportedUICultures(supportedCultures);
+Câu 7 — An toàn về tốc độ và khoảng cách:
 
-    // Ưu tiên đọc culture từ cookie (do endpoint /culture/set ghi).
-    options.RequestCultureProviders.Insert(0, new CookieRequestCultureProvider());
-});
+✅ Không phóng nhanh, vượt ẩu, lạng lách
+✅ Giữ khoảng cách phù hợp với xe phía trước
+✅ Giảm tốc độ phù hợp với điều kiện giao thông
 
-builder.Services.AddScoped<PermissionState>();
-builder.Services.AddSingleton<NavRegistry>();
-builder.Services.AddFeatures(builder.Configuration, builder.Environment);
+Câu 8 — Khi trời mưa:
 
-var app = builder.Build();
+✅ Đường trơn, phanh kém hiệu quả, dễ trượt bánh khi tăng ga, phanh hoặc ôm cua
+✅ Vạch sơn, nắp cống kim loại, nơi có dầu mỡ bùn đất đặc biệt trơn
+✅ Tầm nhìn giảm do mưa bụi bám kính, mắt kính
+✅ Cần giảm tốc độ, tăng khoảng cách và tránh phanh gấp
 
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    app.UseHsts();
-}
+Câu 9 — Di chuyển tại cổng công ty và bãi đỗ xe:
 
-app.UseStaticFiles();
+✅ Giảm tốc độ khi vào cổng và bãi xe
+✅ Quan sát người đi bộ
+✅ Xếp xe đúng vị trí quy định
 
-// Áp dụng culture cho mỗi request (đặt trước routing/auth, sau static files).
-app.UseRequestLocalization(
-    app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
+Câu 10 — Vi phạm giao thông cần nói KHÔNG:
 
-app.UseAntiforgery();   
-app.UseAuthentication();
-app.UseAuthorization();
+✅ Vượt đèn đỏ
+✅ Đi ngược chiều
+✅ Leo lên vỉa hè
+✅ Chở quá số người quy định
 
-app.MapAuthCookieEndpoints();
-app.MapTempLocRefreshEndpoints();   // proxy realtime cho map (polling cùng origin)
+Câu 11 — Nguyên nhân dễ dẫn đến tai nạn:
 
-// Endpoint đổi ngôn ngữ: ghi cookie culture rồi redirect nội bộ.
-app.MapGet("/culture/set", (string culture, string redirectUri, HttpContext ctx) =>
-{
-    if (Array.IndexOf(supportedCultures, culture) >= 0)
-    {
-        ctx.Response.Cookies.Append(
-            CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
-            new CookieOptions
-            {
-                Expires = DateTimeOffset.UtcNow.AddYears(1),
-                IsEssential = true,
-                Path = "/"
-            });
-    }
+✅ Mất tập trung do điện thoại
+✅ Chủ quan, nghĩ rằng "mình đi quen đường"
+✅ Vội vàng, vi phạm quy tắc giao thông
 
-    return Results.LocalRedirect(string.IsNullOrEmpty(redirectUri) ? "/" : redirectUri);
-}).AllowAnonymous();
+Câu 12 — Gặp đèn tín hiệu giao thông:
 
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+✅ Đèn đỏ: dừng xe trước vạch dừng
+✅ Đèn vàng: giảm tốc độ và dừng lại trước vạch nếu có thể dừng an toàn
+✅ Đèn xanh: vẫn quan sát xung quanh trước khi đi qua giao lộ
 
-app.Run();
+Câu 13 — Khi muốn rẽ hoặc chuyển làn (chọn 1):
+
+✅ Bật tín hiệu báo rẽ sớm, quan sát phía sau và hai bên, đảm bảo an toàn rồi mới chuyển hướng
